@@ -12,7 +12,8 @@ import java.util.Set;
 
 // ====================================
 // Manages instrument detection and validation.
-// Identifies instruments by comparing against resolved item templates.
+// Identifies instruments by comparing against resolved item templates,
+// falling back to the MMOItems type and id for skinned MMOItems instruments.
 // ====================================
 public class InstrumentManager {
 
@@ -20,12 +21,16 @@ public class InstrumentManager {
     private final ItemResolver itemResolver;
     private final Map<String, ItemStack> templates;
     private final Map<String, ItemStack> cosmeticFreeTemplates;
+    // MMOItems "TYPE.ID" -> instrument; SHARED_ID when two instruments use the same item.
+    private final Map<String, String> mmoItemsInstruments;
+    private static final String SHARED_ID = "";
 
     public InstrumentManager(InstrumentPlugin plugin, ItemResolver itemResolver) {
         this.plugin = plugin;
         this.itemResolver = itemResolver;
         this.templates = new LinkedHashMap<>();
         this.cosmeticFreeTemplates = new LinkedHashMap<>();
+        this.mmoItemsInstruments = new LinkedHashMap<>();
     }
 
     // ====================================
@@ -37,6 +42,7 @@ public class InstrumentManager {
     public void loadTemplates() {
         templates.clear();
         cosmeticFreeTemplates.clear();
+        mmoItemsInstruments.clear();
 
         for (String instrument : plugin.getConfig().getKeys(false)) {
             String configPath = plugin.getConfig().getString(instrument + ".item");
@@ -60,6 +66,10 @@ public class InstrumentManager {
                 ItemStack cosmeticFree = withoutCosmetics(template);
                 templates.put(instrument, template);
                 cosmeticFreeTemplates.put(instrument, cosmeticFree);
+                String mmoItemsKey = ItemResolver.mmoItemsKey(configPath);
+                if (mmoItemsKey != null) {
+                    mmoItemsInstruments.merge(mmoItemsKey, instrument, (first, second) -> SHARED_ID);
+                }
                 warnAboutResetSlot(instrument);
             } catch (Exception e) {
                 plugin.getLogger().warning("Failed to load instrument '" + instrument + "': " + e.getMessage());
@@ -95,7 +105,14 @@ public class InstrumentManager {
                 match = entry.getKey();
             }
         }
-        return match;
+        if (match != null || mmoItemsInstruments.isEmpty()) {
+            return match;
+        }
+
+        // A skin changes an MMOItems instrument's material and model but keeps its type and id.
+        String mmoItemsKey = itemResolver.mmoItemsKey(item);
+        String byId = mmoItemsKey == null ? null : mmoItemsInstruments.get(mmoItemsKey);
+        return byId == null || byId.equals(SHARED_ID) ? null : byId;
     }
 
     // Playing a note returns the player to slot 9, so notes mapped there cannot be played.

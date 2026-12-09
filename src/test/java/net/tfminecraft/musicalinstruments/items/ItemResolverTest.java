@@ -66,6 +66,8 @@ class ItemResolverTest {
     @AfterEach
     void tearDown() {
         MMOItems.plugin = null;
+        MMOItems.typeName = item -> null;
+        MMOItems.id = item -> null;
         CustomStack.lookup = id -> null;
         NexoItems.lookup = id -> null;
         MockBukkit.unmock();
@@ -185,6 +187,39 @@ class ItemResolverTest {
         assertUnresolved("m.instruments.text", "MMOItems returned no item for 'm.instruments.text'");
         assertUnresolved("m.instruments.amount", "Failed to read MMOItems item 'm.instruments.amount'");
         assertUnresolved("m.instruments.plain", "Failed to read MMOItems item 'm.instruments.plain'");
+    }
+
+    @Test
+    void readsMmoItemsKeysFromPaths() {
+        assertNull(ItemResolver.mmoItemsKey((String) null));
+        assertNull(ItemResolver.mmoItemsKey("v.STICK.1"));
+        assertNull(ItemResolver.mmoItemsKey("m.instruments"));
+        assertEquals("INSTRUMENTS.CELTIC_HARP", ItemResolver.mmoItemsKey(" M.instruments.Celtic_Harp "));
+    }
+
+    @Test
+    void readsMmoItemsKeysFromSkinnedItems() {
+        ItemStack harp = new ItemStack(Material.PAPER);
+        assertNull(resolver.mmoItemsKey((ItemStack) null));
+        assertNull(resolver.mmoItemsKey(harp), "MMOItems is not installed");
+
+        MockBukkit.createMockPlugin("MMOItems");
+        assertNull(resolver.mmoItemsKey(harp), "not an MMOItems item");
+        MMOItems.typeName = item -> "instruments";
+        assertNull(resolver.mmoItemsKey(harp), "type without an id");
+        MMOItems.id = item -> "celtic_harp";
+        assertEquals("INSTRUMENTS.CELTIC_HARP", resolver.mmoItemsKey(harp));
+        verify(logger, never()).warning(anyString());
+    }
+
+    @Test
+    void warnsOnceWhenMmoItemsIdsCannotBeRead() {
+        MockBukkit.createMockPlugin("MMOItems");
+        MMOItems.typeName = item -> 5;
+        ItemStack harp = new ItemStack(Material.PAPER);
+        assertNull(resolver.mmoItemsKey(harp));
+        assertNull(resolver.mmoItemsKey(harp));
+        verify(logger, times(1)).warning(contains("skinned instruments are not recognized"));
     }
 
     @Test
