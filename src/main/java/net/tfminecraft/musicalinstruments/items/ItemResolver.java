@@ -33,7 +33,7 @@ public class ItemResolver {
     private final Logger logger;
     private Method mmoItemsTypeName;
     private Method mmoItemsId;
-    private boolean mmoItemsIdWarned;
+    private boolean mmoItemsIdFailed;
 
     public ItemResolver(Logger logger) {
         this.logger = logger;
@@ -58,7 +58,7 @@ public class ItemResolver {
     // Skins (ArmourShop) change an instrument's material and model but keep these tags.
     // ====================================
     public String mmoItemsKey(ItemStack item) {
-        if (item == null || !isPluginEnabled("MMOItems")) {
+        if (item == null || mmoItemsIdFailed || !isPluginEnabled("MMOItems")) {
             return null;
         }
 
@@ -73,11 +73,9 @@ public class ItemResolver {
                 return type.toUpperCase(Locale.ROOT) + "." + id.toUpperCase(Locale.ROOT);
             }
         } catch (ReflectiveOperationException | RuntimeException e) {
-            // Hotbar changes call this often, so report a broken MMOItems API only once.
-            if (!mmoItemsIdWarned) {
-                mmoItemsIdWarned = true;
-                logger.warning("Could not read MMOItems ids, so skinned instruments are not recognized: " + e);
-            }
+            // Hotbar changes call this often, so stop using a broken MMOItems API after one warning.
+            mmoItemsIdFailed = true;
+            logger.warning("Could not read MMOItems ids, so skinned instruments are not recognized: " + e);
         }
         return null;
     }

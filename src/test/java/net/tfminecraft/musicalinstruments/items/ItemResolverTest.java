@@ -218,7 +218,9 @@ class ItemResolverTest {
         MMOItems.typeName = item -> 5;
         ItemStack harp = new ItemStack(Material.PAPER);
         assertNull(resolver.mmoItemsKey(harp));
-        assertNull(resolver.mmoItemsKey(harp));
+        MMOItems.typeName = item -> "instruments";
+        MMOItems.id = item -> "celtic_harp";
+        assertNull(resolver.mmoItemsKey(harp), "a broken API is not retried");
         verify(logger, times(1)).warning(contains("skinned instruments are not recognized"));
     }
 
