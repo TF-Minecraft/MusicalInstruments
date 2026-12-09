@@ -31,9 +31,53 @@ import java.util.logging.Logger;
 public class ItemResolver {
 
     private final Logger logger;
+    private Method mmoItemsTypeName;
+    private Method mmoItemsId;
+    private boolean mmoItemsIdFailed;
 
     public ItemResolver(Logger logger) {
         this.logger = logger;
+    }
+
+    // ====================================
+    // The MMOItems identity "TYPE.ID" of an m.<type>.<id> path, or null for other paths.
+    // ====================================
+    public static String mmoItemsKey(String path) {
+        if (path == null) {
+            return null;
+        }
+        String[] parts = path.trim().split("\\.");
+        if (parts.length < 3 || !parts[0].equalsIgnoreCase("m")) {
+            return null;
+        }
+        return parts[1].toUpperCase(Locale.ROOT) + "." + parts[2].toUpperCase(Locale.ROOT);
+    }
+
+    // ====================================
+    // The MMOItems identity "TYPE.ID" of an item, or null when it is not an MMOItems item.
+    // Skins (ArmourShop) change an instrument's material and model but keep these tags.
+    // ====================================
+    public String mmoItemsKey(ItemStack item) {
+        if (item == null || mmoItemsIdFailed || !isPluginEnabled("MMOItems")) {
+            return null;
+        }
+
+        try {
+            if (mmoItemsId == null) {
+                Class<?> api = Class.forName("net.Indyuce.mmoitems.MMOItems");
+                mmoItemsTypeName = api.getMethod("getTypeName", ItemStack.class);
+                mmoItemsId = api.getMethod("getID", ItemStack.class);
+            }
+            if (mmoItemsTypeName.invoke(null, item) instanceof String type
+                    && mmoItemsId.invoke(null, item) instanceof String id) {
+                return type.toUpperCase(Locale.ROOT) + "." + id.toUpperCase(Locale.ROOT);
+            }
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            // Hotbar changes call this often, so stop using a broken MMOItems API after one warning.
+            mmoItemsIdFailed = true;
+            logger.warning("Could not read MMOItems ids, so skinned instruments are not recognized: " + e);
+        }
+        return null;
     }
 
     // Returns null when the path is malformed or the backing plugin/item is missing.

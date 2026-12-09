@@ -99,6 +99,29 @@ class InstrumentManagerTest {
     }
 
     @Test
+    void recognizesSkinnedMmoItemsInstrumentsById() {
+        ItemStack skinned = new ItemStack(Material.IRON_SHOVEL);
+        skinned.editMeta(meta -> meta.setCustomModelData(25));
+        assertNull(manager.getInstrument(skinned), "not an MMOItems item");
+        when(resolver.mmoItemsKey(skinned)).thenReturn("INSTRUMENTS.FLUTE");
+        assertNull(manager.getInstrument(skinned), "another MMOItems item");
+        when(resolver.mmoItemsKey(skinned)).thenReturn("INSTRUMENTS.LUTE");
+        assertEquals("lute", manager.getInstrument(skinned));
+    }
+
+    @Test
+    void rejectsSkinnedItemsSharedByTwoInstruments() {
+        ItemStack other = new ItemStack(Material.STICK);
+        config.set("other.item", "m.INSTRUMENTS.lute");
+        when(resolver.resolve("m.INSTRUMENTS.lute")).thenReturn(other);
+        manager.loadTemplates();
+        ItemStack skinned = new ItemStack(Material.IRON_SHOVEL);
+        when(resolver.mmoItemsKey(skinned)).thenReturn("INSTRUMENTS.LUTE");
+        assertNull(manager.getInstrument(skinned));
+        assertEquals("other", manager.getInstrument(other));
+    }
+
+    @Test
     void rejectsEmptyHands() {
         assertNull(manager.getInstrument(null));
         assertNull(manager.getInstrument(new ItemStack(Material.AIR)));
@@ -127,6 +150,7 @@ class InstrumentManagerTest {
         assertNull(manager.getInstrument(lute));
         assertEquals("flute", manager.getInstrument(new ItemStack(Material.STICK)));
         assertNull(manager.getInstrumentItem("lute"));
+        verify(resolver, never()).mmoItemsKey(any(ItemStack.class));
     }
 
     @Test
