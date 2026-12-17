@@ -1,8 +1,7 @@
 package net.tfminecraft.musicalinstruments.studio;
 
+import net.tfminecraft.musicalinstruments.util.Texts;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.format.TextDecoration;
 import net.tfminecraft.musicalinstruments.InstrumentPlugin;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -19,7 +18,6 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.io.IOException;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -56,8 +54,8 @@ public final class StudioMenu implements Listener {
         UUID projectId = screen == Screen.LIBRARY ? null : studio.requireProject(player).song().id();
         Holder holder = new Holder(token, station == null ? null : station.getLocation(), screen, page, projectId);
         holder.inventory = plugin.getServer().createInventory(holder, screen == Screen.SETTINGS ? 27 : 54,
-                Component.text(screen == Screen.LIBRARY ? "\u266b Your song projects" : screen == Screen.SETTINGS
-                        ? "\u266b Song settings" : "\u266b Recording Studio", NamedTextColor.DARK_GRAY));
+                Texts.menuTitle(screen == Screen.LIBRARY ? "menu.title.library" : screen == Screen.SETTINGS
+                        ? "menu.title.settings" : "menu.title.editor"));
         render(player, holder);
         player.openInventory(holder.inventory);
     }
@@ -65,23 +63,24 @@ public final class StudioMenu implements Listener {
     private void render(Player player, Holder holder) throws IOException {
         Inventory inventory = holder.inventory;
         int size = holder.screen == Screen.SETTINGS ? 27 : 54;
-        ItemStack background = button(holder.screen != Screen.SETTINGS ? Material.LIGHT_GRAY_STAINED_GLASS_PANE
-                : Material.BROWN_STAINED_GLASS_PANE, " ", NamedTextColor.DARK_GRAY);
-        ItemStack frame = button(holder.screen != Screen.SETTINGS ? Material.BROWN_STAINED_GLASS_PANE
-                : Material.LIGHT_GRAY_STAINED_GLASS_PANE, " ", NamedTextColor.GRAY);
+        ItemStack background = pane(holder.screen != Screen.SETTINGS ? Material.LIGHT_GRAY_STAINED_GLASS_PANE
+                : Material.BROWN_STAINED_GLASS_PANE);
+        ItemStack frame = pane(holder.screen != Screen.SETTINGS ? Material.BROWN_STAINED_GLASS_PANE
+                : Material.LIGHT_GRAY_STAINED_GLASS_PANE);
         for (int index = 0; index < size; index++) inventory.setItem(index, index < 9 || index >= size - 9 ? frame : background);
         holder.choices.clear();
         if (holder.screen == Screen.LIBRARY) { renderLibrary(player, holder); return; }
-        inventory.setItem(8, button(Material.BARRIER, "Close", NamedTextColor.GRAY));
+        inventory.setItem(8, icons.item(Material.BARRIER, Texts.button("close"), List.of()));
         Project project = studio.requireProject(player);
-        if (!project.song().id().equals(holder.projectId)) throw new IllegalArgumentException("The active project changed. Open it again from your projects");
+        if (!project.song().id().equals(holder.projectId)) throw Refusal.error("project.changed-active");
         StudioService.Activity activity = studio.activity(player);
-        String status = activity.recording() ? "Recording track " + activity.track() + " | " + time(activity.seconds() * 20)
-                : activity.previewing() ? "Listening" : "Ready";
-        inventory.setItem(0, button(Material.ARROW, holder.screen == Screen.SETTINGS ? "Back to recording" : "All projects", NamedTextColor.GOLD));
-        inventory.setItem(4, button(Material.MUSIC_DISC_5, project.song().title(), NamedTextColor.GOLD,
-                "By " + project.song().author(), status, project.song().tracks().size() + " saved tracks | " + time(project.song().lengthTicks()),
-                "Click for song settings."));
+        Component status = activity.recording()
+                ? Texts.part("menu.status.recording", "track", activity.track(), "time", time(activity.seconds() * 20))
+                : Texts.part(activity.previewing() ? "menu.status.listening" : "menu.status.ready");
+        show(holder, 0, Material.ARROW, holder.screen == Screen.SETTINGS ? "menu.to-recording" : "menu.to-projects");
+        show(holder, 4, Material.MUSIC_DISC_5, "menu.song", "title", project.song().title(),
+                "author", project.song().author(), "status", status, "tracks", project.song().tracks().size(),
+                "time", time(project.song().lengthTicks()));
         if (holder.screen == Screen.EDITOR) renderTracks(player, holder, project, activity);
         else renderSettings(holder, project);
         holder.project = project;
@@ -90,24 +89,20 @@ public final class StudioMenu implements Listener {
 
     private void renderLibrary(Player player, Holder holder) throws IOException {
         List<ProjectSummary> projects = studio.listProjects(player);
-        inventoryItem(holder, 4, Material.BOOKSHELF, "Your songs", NamedTextColor.GOLD,
-                projects.size() + "/36 projects", "Left-click to open a song.", "Right-click to delete a song after confirmation.");
+        show(holder, 4, Material.BOOKSHELF, "menu.library.info", "count", projects.size(), "max", StudioService.MAX_PROJECTS);
         for (int index = 0; index < Math.min(projects.size(), StudioService.MAX_PROJECTS); index++) {
             ProjectSummary project = projects.get(index);
             int slot = 9 + index;
             holder.choices.put(slot, project.id());
-            inventoryItem(holder, slot, Material.MUSIC_DISC_13, project.title(), NamedTextColor.YELLOW,
-                    project.tracks() + " tracks | " + time(project.lengthTicks()),
-                    project.pendingSlot() == 0 ? "No pending take" : "Pending take on track " + project.pendingSlot(),
-                    "Left-click: open this project.", "Right-click: delete with confirmation.");
+            show(holder, slot, Material.MUSIC_DISC_13, "menu.library.song", "title", project.title(),
+                    "tracks", project.tracks(), "time", time(project.lengthTicks()),
+                    "take", project.pendingSlot() == 0 ? Texts.part("menu.library.no-take")
+                            : Texts.part("menu.library.take", "track", project.pendingSlot()));
         }
-        if (projects.isEmpty()) inventoryItem(holder, 22, Material.WRITABLE_BOOK, "Your studio is empty", NamedTextColor.GOLD,
-                "Create your first song with the green button below.");
+        if (projects.isEmpty()) show(holder, 22, Material.WRITABLE_BOOK, "menu.library.empty");
         boolean full = projects.size() >= StudioService.MAX_PROJECTS;
-        inventoryItem(holder, 49, full ? Material.REDSTONE_BLOCK : Material.EMERALD_BLOCK,
-                full ? "Studio full - delete a song first" : "Create a new song", full ? NamedTextColor.RED : NamedTextColor.GREEN,
-                full ? "Right-click an old song to delete it after confirmation." : "Choose its title, then open its recording studio.",
-                "Limit: 36 projects. Existing songs are kept until you delete them.");
+        show(holder, 49, full ? Material.REDSTONE_BLOCK : Material.EMERALD_BLOCK,
+                full ? "menu.library.full" : "menu.library.create", "max", StudioService.MAX_PROJECTS);
     }
 
     private int trackCount(Project project) {
@@ -127,61 +122,47 @@ public final class StudioMenu implements Listener {
             boolean recording = activity.track() == slot;
             Material material = recording ? Material.RED_CONCRETE : pending ? Material.YELLOW_CONCRETE
                     : saved == null ? Material.GRAY_CONCRETE : Material.LIME_CONCRETE;
-            inventoryItem(holder, base + 1, material, "Record track " + slot, NamedTextColor.GOLD,
-                    recording ? "RECORDING" : pending ? "NEW TAKE READY" : saved == null ? "EMPTY TRACK" : "SAVED TRACK",
-                    saved == null ? "No saved notes yet." : time(saved.lengthTicks()) + " | " + saved.notes().size() + " notes",
-                    saved == null ? "" : "Instruments: " + String.join(", ", saved.notes().stream().map(Note::instrument).distinct().toList()),
-                    "Click to record; other saved tracks are your backing.");
+            Component state = Texts.part(recording ? "menu.track.state-recording" : pending ? "menu.track.state-take"
+                    : saved == null ? "menu.track.state-empty" : "menu.track.state-saved");
+            if (saved == null) show(holder, base + 1, material, "menu.track.record-empty", "track", slot, "state", state);
+            else show(holder, base + 1, material, "menu.track.record", "track", slot, "state", state,
+                    "time", time(saved.lengthTicks()), "notes", saved.notes().size(),
+                    "instruments", String.join(", ", saved.notes().stream().map(Note::instrument).distinct().toList()));
             float gain = saved == null ? 1 : saved.gain();
-            inventoryItem(holder, base + 2, Material.COMPARATOR, "Track " + slot + " volume: " + Math.round(gain * 100) + "%", NamedTextColor.GOLD,
-                    "Left: +25% | Right: -25% | Shift: 100%", saved == null ? "Keep a take before mixing." : "Only this track is changed.");
+            show(holder, base + 2, Material.COMPARATOR, saved == null ? "menu.track.volume-empty" : "menu.track.volume",
+                    "track", slot, "percent", Math.round(gain * 100));
             boolean muted = saved != null && saved.muted();
-            inventoryItem(holder, base + 3, muted ? Material.RED_DYE : Material.LIME_DYE,
-                    "Track " + slot + (muted ? ": muted" : ": audible"), muted ? NamedTextColor.RED : NamedTextColor.GREEN,
-                    "Click to toggle this track's sound.");
-            inventoryItem(holder, base + 4, Material.JUKEBOX, "Listen to track " + slot, NamedTextColor.GOLD,
-                    "Hear only this saved track.", "Use Listen to full song below to hear the whole song.");
-            inventoryItem(holder, base + 5, Material.NOTE_BLOCK, "Listen to take " + slot, pending ? NamedTextColor.YELLOW : NamedTextColor.GRAY,
-                    pending ? "Hear this new take with the saved backing tracks." : "No pending take on this track.");
-            inventoryItem(holder, base + 6, Material.EMERALD, "Keep take " + slot, pending ? NamedTextColor.GREEN : NamedTextColor.GRAY,
-                    pending ? "Replace this track's saved version." : "No pending take on this track.");
-            inventoryItem(holder, base + 7, Material.FLINT, "Discard take " + slot, pending ? NamedTextColor.RED : NamedTextColor.GRAY,
-                    pending ? "Keep the previous saved version." : "No pending take on this track.");
+            show(holder, base + 3, muted ? Material.RED_DYE : Material.LIME_DYE,
+                    muted ? "menu.track.muted" : "menu.track.audible", "track", slot);
+            show(holder, base + 4, Material.JUKEBOX, "menu.track.listen", "track", slot);
+            show(holder, base + 5, Material.NOTE_BLOCK, pending ? "menu.track.listen-take" : "menu.track.listen-no-take", "track", slot);
+            show(holder, base + 6, Material.EMERALD, pending ? "menu.track.keep-take" : "menu.track.keep-no-take", "track", slot);
+            show(holder, base + 7, Material.FLINT, pending ? "menu.track.discard-take" : "menu.track.discard-no-take", "track", slot);
         }
-        if (holder.page > 0) inventoryItem(holder, 45, Material.ARROW, "Previous tracks", NamedTextColor.GOLD);
-        inventoryItem(holder, 49, Material.WRITABLE_BOOK, "Recording guide", NamedTextColor.GOLD,
-                "Each row controls one track.", "Hold your instrument and click Record.", "Off-hand: hotbar notes. Hand: right-click for the keyboard.",
-                "Reopen your project to stop; then listen, keep or discard.", "The bottom bar controls the whole project.");
-        inventoryItem(holder, 47, Material.JUKEBOX, "Listen to full song", NamedTextColor.GOLD, "All saved, audible tracks in this project.");
-        inventoryItem(holder, 48, Material.REDSTONE_BLOCK, "Stop recording / preview", NamedTextColor.RED,
-                "Finish the active take or stop private listening.");
-        inventoryItem(holder, 50, Material.MUSIC_DISC_13, "Publish full song", NamedTextColor.GOLD,
-                "Pick up one music disc and place it on this button.", "Overwrites that disc with the saved mix.",
-                "Recorded discs: click twice to confirm overwriting.", "Review pending takes first.");
-        inventoryItem(holder, 51, Material.NETHER_STAR, "Song settings", NamedTextColor.GOLD,
-                "Edit the title, tempo and recording metronome.");
-        if (holder.page + 1 < holder.pages) inventoryItem(holder, 53, Material.ARROW, "More tracks", NamedTextColor.GOLD);
+        if (holder.page > 0) show(holder, 45, Material.ARROW, "menu.previous-tracks");
+        show(holder, 49, Material.WRITABLE_BOOK, "menu.guide");
+        show(holder, 47, Material.JUKEBOX, "menu.listen-song");
+        show(holder, 48, Material.REDSTONE_BLOCK, "menu.stop");
+        show(holder, 50, Material.MUSIC_DISC_13, "menu.publish");
+        show(holder, 51, Material.NETHER_STAR, "menu.settings");
+        if (holder.page + 1 < holder.pages) show(holder, 53, Material.ARROW, "menu.more-tracks");
     }
 
     private void renderSettings(Holder holder, Project project) {
-        inventoryItem(holder, 11, Material.NAME_TAG, "Title: " + project.song().title(), NamedTextColor.GOLD, "Click to rename this project.");
-        inventoryItem(holder, 13, Material.CLOCK, "Tempo: " + project.bpm() + " BPM", NamedTextColor.GOLD,
-                "Left: +5 BPM | Right: -5 BPM", "Shift: change by 1 BPM", "Controls recording clicks, not recorded note timing.");
-        inventoryItem(holder, 15, Material.BELL, "Metronome: " + (project.metronome() ? "ON" : "OFF"), NamedTextColor.YELLOW,
-                "Click to hear or silence the metronome while recording.", "Only you hear it; clicks are never recorded.", "The count-in always plays.");
-        inventoryItem(holder, 18, Material.LAVA_BUCKET, "Clear this project", NamedTextColor.RED,
-                "Requires confirmation; other projects and published discs are kept.");
+        show(holder, 11, Material.NAME_TAG, "menu.song-title", "title", project.song().title());
+        show(holder, 13, Material.CLOCK, "menu.tempo", "bpm", project.bpm());
+        show(holder, 15, Material.BELL, project.metronome() ? "menu.metronome-on" : "menu.metronome-off");
+        show(holder, 18, Material.LAVA_BUCKET, "menu.clear");
     }
 
-    private void inventoryItem(Holder holder, int slot, Material material, String title, NamedTextColor color, String... lore) {
-        holder.inventory.setItem(slot, button(material, title, color, lore));
+    /** Puts an icon in the menu: the first line of the text is its name, the rest its lore. */
+    private void show(Holder holder, int slot, Material material, String key, Object... values) {
+        List<Component> lines = Texts.lines(key, values);
+        holder.inventory.setItem(slot, icons.item(material, lines.getFirst(), lines.subList(1, lines.size())));
     }
 
     private String time(int ticks) { return String.format(Locale.ROOT, "%02d:%02d", ticks / 1200, ticks / 20 % 60); }
-    private ItemStack button(Material material, String title, NamedTextColor color, String... lore) {
-        return icons.item(material, Component.text(title, color).decorate(TextDecoration.BOLD),
-                Arrays.stream(lore).map(line -> (Component) Component.text(line, NamedTextColor.GRAY)).toList());
-    }
+    private ItemStack pane(Material material) { return icons.item(material, Component.text(" "), List.of()); }
 
     @EventHandler
     public void click(InventoryClickEvent event) {
@@ -214,7 +195,7 @@ public final class StudioMenu implements Listener {
                     return;
                 }
                 Project project = studio.requireProject(player);
-                if (!project.song().id().equals(holder.projectId)) throw new IllegalArgumentException("The active project changed. Open it again from your projects");
+                if (!project.song().id().equals(holder.projectId)) throw Refusal.error("project.changed-active");
                 if (raw == 0) { open(player, station, holder.screen == Screen.SETTINGS ? Screen.EDITOR : Screen.LIBRARY, 0); return; }
                 if (raw == 4) { open(player, station, Screen.SETTINGS, 0); return; }
                 if (holder.screen == Screen.EDITOR) {
@@ -226,7 +207,7 @@ public final class StudioMenu implements Listener {
                         switch (control) {
                             case 1 -> { studio.record(player, track); player.closeInventory(); return; }
                             case 2, 3 -> {
-                                if (saved == null) throw new IllegalArgumentException("Record and keep this track first");
+                                if (saved == null) throw Refusal.error("recording.no-track");
                                 float gain = control == 3 ? saved.gain() : click.isShiftClick() ? 1
                                         : Math.clamp(saved.gain() + (click.isRightClick() ? -0.25f : 0.25f), 0, 2);
                                 studio.edit(player, new Project(project.song().replace(saved.mix(gain, control == 3 ? !saved.muted() : saved.muted())),
@@ -234,7 +215,7 @@ public final class StudioMenu implements Listener {
                             }
                             case 4 -> studio.previewTrack(player, track);
                             case 5, 6, 7 -> {
-                                if (project.pending() == null || project.pending().slot() != track) throw new IllegalArgumentException("No pending take on this track");
+                                if (project.pending() == null || project.pending().slot() != track) throw Refusal.error("recording.no-take-here");
                                 if (control == 5) studio.preview(player, true);
                                 else studio.edit(player, control == 6 ? project.accept() : project.discard());
                             }
@@ -242,7 +223,7 @@ public final class StudioMenu implements Listener {
                         }
                     } else switch (raw) {
                         case 45 -> { if (holder.page > 0) open(player, station, Screen.EDITOR, holder.page - 1); return; }
-                        case 49 -> { player.sendMessage("Each row controls one track. The bottom bar controls the full project. Hold an instrument and record: off-hand plays with the hotbar, right-click a held instrument for the keyboard. Stop, then review your take."); return; }
+                        case 49 -> { Texts.info(player, "menu.guide-chat"); return; }
                         case 47 -> studio.preview(player, false);
                         case 48 -> studio.stop(player);
                         case 51 -> { open(player, station, Screen.SETTINGS, 0); return; }
@@ -258,14 +239,14 @@ public final class StudioMenu implements Listener {
                     default -> { return; }
                 }
                 render(player, holder);
-            } catch (IllegalArgumentException ex) { player.sendMessage(ex.getMessage()); }
+            } catch (IllegalArgumentException ex) { Refusal.tell(player, ex, true); }
             catch (IOException ex) { studio.failure(player, ex); }
         });
     }
 
     private void deposit(Player player, Holder holder, ItemStack cursor) {
         if (cursor == null || cursor.getAmount() < 1 || cursor.getType() == Material.AIR) {
-            player.sendMessage("Pick up one music disc from your inventory, then place it on Publish full song.");
+            Texts.info(player, "disc.pick-up");
             return;
         }
         ItemStack original = cursor.clone();
@@ -275,22 +256,22 @@ public final class StudioMenu implements Listener {
             try {
                 studio.station().require(player, holder.station);
                 Project project = studio.requireProject(player);
-                if (!project.song().id().equals(holder.projectId)) throw new IllegalArgumentException("The active project changed. Open it again from your projects");
+                if (!project.song().id().equals(holder.projectId)) throw Refusal.error("project.changed-active");
                 if (!studio.discs().musicDisc(original) || original.getAmount() != 1) {
-                    throw new IllegalArgumentException("Place exactly one music disc on Publish full song");
+                    throw Refusal.error("disc.place-one");
                 }
                 if (studio.discs().recorded(original) && (!original.equals(holder.overwriteDisc)
                         || !project.equals(holder.overwriteProject) || System.nanoTime() > holder.overwriteDeadline)) {
                     holder.overwriteDisc = original;
                     holder.overwriteProject = project;
                     holder.overwriteDeadline = System.nanoTime() + java.time.Duration.ofSeconds(10).toNanos();
-                    player.sendMessage("This replaces the recording on this disc. Click Publish again within 10 seconds to confirm.");
+                    Texts.warning(player, "disc.confirm-overwrite");
                     return;
                 }
                 player.setItemOnCursor(studio.publishOnDisc(player, original));
                 holder.overwriteDisc = null;
                 holder.overwriteProject = null;
-            } catch (IllegalArgumentException ex) { player.sendMessage(ex.getMessage()); }
+            } catch (IllegalArgumentException ex) { Refusal.tell(player, ex, true); }
             catch (IOException ex) { studio.failure(player, ex); }
         });
     }

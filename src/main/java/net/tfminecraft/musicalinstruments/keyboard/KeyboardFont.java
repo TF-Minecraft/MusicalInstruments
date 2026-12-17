@@ -23,28 +23,22 @@ public final class KeyboardFont {
 
     /** Keyboard sizes offered in the options menu. */
     public enum Size {
-        SMALL("Small", 0, 32, 44, 5, new int[]{36, 40, 42}),
-        MEDIUM("Medium", 1, 40, 54, 6, new int[]{46, 50, 52}),
-        LARGE("Large (GUI scale 3 or lower)", 2, 52, 72, 7, new int[]{58, 64, 70});
+        SMALL(0, 32, 44, 5, new int[]{36, 40, 42}),
+        MEDIUM(1, 40, 54, 6, new int[]{46, 50, 52}),
+        LARGE(2, 52, 72, 7, new int[]{58, 64, 70});
 
-        private final String label;
         private final int index;
         private final int diameter;
         private final int pitchX;
         private final int lines;
         private final int[] rings;
 
-        Size(String label, int index, int diameter, int pitchX, int lines, int[] rings) {
-            this.label = label;
+        Size(int index, int diameter, int pitchX, int lines, int[] rings) {
             this.index = index;
             this.diameter = diameter;
             this.pitchX = pitchX;
             this.lines = lines;
             this.rings = rings;
-        }
-
-        public String label() {
-            return this.label;
         }
 
         public int diameter() {

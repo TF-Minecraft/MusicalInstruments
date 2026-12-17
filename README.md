@@ -52,6 +52,12 @@ accept with `/music keep`. Repeat for the other tracks. Convert an ordinary
 music disc with `/music blank`, then hold it in your main hand and use
 `/music publish`. `/music help` lists the recording commands.
 
+## Requirements and texts
+
+The plugin needs [TLibs](https://github.com/TF-Minecraft/TLibs) 2.9.0 or newer, which shows its messages. Every text
+can be changed in `plugins/MusicalInstruments/messages.yml`; `messages-default.yml` beside it lists them all. The note
+guides of `/instruments keybinds` are in `config.yml`. `/instruments reload` reads both files again.
+
 Technical documentation is maintained in [TF-Minecraft/Docs](https://github.com/TF-Minecraft/Docs).
 
 ## Tests and coverage

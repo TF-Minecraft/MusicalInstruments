@@ -1,5 +1,7 @@
 package net.tfminecraft.musicalinstruments.commands;
 
+import net.tfminecraft.musicalinstruments.Said;
+import org.junit.jupiter.api.extension.ExtendWith;
 import net.tfminecraft.musicalinstruments.InstrumentPlugin;
 import net.tfminecraft.musicalinstruments.keyboard.KeyboardService;
 import net.tfminecraft.musicalinstruments.managers.InstrumentManager;
@@ -24,10 +26,11 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
+@ExtendWith(Said.class)
 class InstrumentCommandTest {
-    private static final String USAGE = "§cUsage: /instruments <play|keybinds|list|give|reload>";
-    private static final String NO_PERMISSION = "§cYou don't have permission to do that!";
-    private static final String PLAYERS_ONLY = "§cOnly players can use this command!";
+    private static final String USAGE = "Usage: /instruments <play|keybinds|list|give|reload>";
+    private static final String NO_PERMISSION = "You don't have permission to do that.";
+    private static final String PLAYERS_ONLY = "Only players can use this command.";
 
     private InstrumentPlugin plugin;
     private InstrumentManager manager;
@@ -55,6 +58,10 @@ class InstrumentCommandTest {
         MockBukkit.unmock();
     }
 
+    private static String plain(net.kyori.adventure.text.Component text) {
+        return net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(text);
+    }
+
     private void run(CommandSender sender, String... args) {
         assertTrue(handler.onCommand(sender, command, "instruments", args));
     }
@@ -71,17 +78,17 @@ class InstrumentCommandTest {
     @Test
     void showsUsageWithoutAKnownSubcommand() {
         run(operator);
-        assertEquals(USAGE, operator.nextMessage());
+        assertEquals(USAGE, Said.next(operator));
         run(operator, "tune");
-        assertEquals(USAGE, operator.nextMessage());
-        assertNull(operator.nextMessage());
+        assertEquals(USAGE, Said.next(operator));
+        assertNull(Said.next(operator));
     }
 
     @Test
     void everySubcommandChecksPermission() {
         for (String subcommand : List.of("play", "keybinds", "list", "give", "reload")) {
             run(player, subcommand);
-            assertEquals(NO_PERMISSION, player.nextMessage());
+            assertEquals(NO_PERMISSION, plain(player.nextComponentMessage()));
         }
         assertNull(player.nextMessage());
         verifyNoInteractions(plugin, manager);
@@ -90,18 +97,18 @@ class InstrumentCommandTest {
     @Test
     void playerOnlySubcommandsRejectTheConsole() {
         run(console, "keybinds");
-        assertEquals(PLAYERS_ONLY, console.nextMessage());
+        assertEquals(PLAYERS_ONLY, plain(console.nextComponentMessage()));
         run(console, "give", "lute");
-        assertEquals(PLAYERS_ONLY, console.nextMessage());
-        assertNull(console.nextMessage());
+        assertEquals(PLAYERS_ONLY, plain(console.nextComponentMessage()));
+        assertNull(Said.next(console));
         verifyNoInteractions(manager);
     }
 
     @Test
     void keybindsRequireAnOffHandInstrument() {
         run(operator, "keybinds");
-        assertEquals("§cYou must be holding an instrument in your off-hand!", operator.nextMessage());
-        assertNull(operator.nextMessage());
+        assertEquals("No instrument | Hold one in your off-hand", Said.next(operator));
+        assertNull(Said.next(operator));
     }
 
     @Test
@@ -113,9 +120,8 @@ class InstrumentCommandTest {
 
         run(operator, "KEYBINDS");
 
-        assertEquals("§aUse keys 1-8", operator.nextMessage());
-        assertEquals("§e1-[C] 2-[D]", operator.nextMessage());
-        assertNull(operator.nextMessage());
+        assertEquals("Use keys 1-8\n1-[C] 2-[D]", Said.next(operator));
+        assertNull(Said.next(operator));
     }
 
     @Test
@@ -124,35 +130,34 @@ class InstrumentCommandTest {
 
         run(operator, "keybinds");
 
-        assertEquals("§aYour instrument keybinds were not defined in the config.", operator.nextMessage());
-        assertNull(operator.nextMessage());
+        assertEquals("This instrument has no key guide.", Said.next(operator));
+        assertNull(Said.next(operator));
     }
 
     @Test
     void listsLoadedInstruments() {
         loadInstruments();
         run(console, "list");
-        assertEquals("§cNo instruments are loaded.", console.nextMessage());
+        assertEquals("No instruments are loaded.", Said.next(console));
 
         loadInstruments("lute", "flute");
         run(console, "list");
-        assertEquals("§aLoaded instruments (§62§a):", console.nextMessage());
-        assertEquals("§elute§7, §eflute", console.nextMessage());
-        assertNull(console.nextMessage());
+        assertEquals("Loaded instruments (2)\nlute, flute", Said.next(console));
+        assertNull(Said.next(console));
     }
 
     @Test
     void giveRequiresAnInstrumentName() {
         run(operator, "give");
-        assertEquals("§cUsage: /instruments give <instrument>", operator.nextMessage());
-        assertNull(operator.nextMessage());
+        assertEquals("Usage: /instruments give <instrument>", Said.next(operator));
+        assertNull(Said.next(operator));
     }
 
     @Test
     void giveRejectsUnknownInstruments() {
         run(operator, "give", "Harp");
-        assertEquals("§cUnknown instrument: §eHarp", operator.nextMessage());
-        assertNull(operator.nextMessage());
+        assertEquals("There is no instrument called Harp.", Said.next(operator));
+        assertNull(Said.next(operator));
         verify(manager, never()).getInstrumentItem(any());
     }
 
@@ -166,8 +171,8 @@ class InstrumentCommandTest {
 
         assertTrue(operator.getInventory().containsAtLeast(lyre, 1));
         assertTrue(operator.getWorld().getEntitiesByClass(Item.class).isEmpty());
-        assertEquals("§aYou received: §eLyre", operator.nextMessage());
-        assertNull(operator.nextMessage());
+        assertEquals("You received Lyre.", Said.next(operator));
+        assertNull(Said.next(operator));
     }
 
     @Test
@@ -184,7 +189,7 @@ class InstrumentCommandTest {
 
         Item dropped = operator.getWorld().getEntitiesByClass(Item.class).iterator().next();
         assertTrue(dropped.getItemStack().isSimilar(lute));
-        assertEquals("§aYou received: §elute", operator.nextMessage());
+        assertEquals("You received lute.", Said.next(operator));
     }
 
     @Test
@@ -196,8 +201,8 @@ class InstrumentCommandTest {
         var order = inOrder(plugin, manager);
         order.verify(plugin).reloadConfig();
         order.verify(manager).loadTemplates();
-        assertEquals("§aConfig reloaded. §e1 §ainstrument(s) loaded.", console.nextMessage());
-        assertNull(console.nextMessage());
+        assertEquals("Config reloaded. 1 instrument(s) loaded.", Said.next(console));
+        assertNull(Said.next(console));
     }
 
     @Test
@@ -222,17 +227,17 @@ class InstrumentCommandTest {
     @Test
     void playOpensTheKeyboardForTheHeldInstrument() {
         run(operator, "play");
-        assertEquals("§cThe instrument keyboard is disabled.", operator.nextMessage());
+        assertEquals("The instrument keyboard is disabled.", Said.next(operator));
 
         KeyboardService keyboard = mock(KeyboardService.class);
         when(plugin.getKeyboard()).thenReturn(keyboard);
         run(operator, "play");
-        assertEquals("§cHold an instrument to play it!", operator.nextMessage());
+        assertEquals("No instrument | Hold one to play it", Said.next(operator));
 
         when(keyboard.heldInstrument(operator)).thenReturn("lute");
         run(operator, "play");
         verify(keyboard).open(operator, "lute", false);
-        assertNull(operator.nextMessage());
+        assertNull(Said.next(operator));
     }
 
     @Test
@@ -244,7 +249,7 @@ class InstrumentCommandTest {
         run(operator, "play", "Harp");
         verify(keyboard).open(operator, "celtic_harp", true);
         run(operator, "play", "kazoo");
-        assertEquals("§cUnknown instrument: §ekazoo", operator.nextMessage());
+        assertEquals("There is no instrument called kazoo.", Said.next(operator));
 
         // Without the give permission the name is ignored and the held instrument is used.
         player.addAttachment(MockBukkit.createMockPlugin(), "instruments.use", true);
@@ -256,7 +261,7 @@ class InstrumentCommandTest {
     @Test
     void playIsForPlayersOnly() {
         run(console, "play");
-        assertEquals(PLAYERS_ONLY, console.nextMessage());
+        assertEquals(PLAYERS_ONLY, plain(console.nextComponentMessage()));
     }
 
     @Test

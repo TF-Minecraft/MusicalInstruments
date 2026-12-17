@@ -1,5 +1,6 @@
 package net.tfminecraft.musicalinstruments;
 
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.bstats.bukkit.Metrics;
 import org.bstats.charts.AdvancedPie;
 import org.bstats.charts.CustomChart;
@@ -27,6 +28,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+@ExtendWith(Said.class)
 class InstrumentPluginTest {
     private ServerMock server;
     private InstrumentPlugin plugin;
@@ -35,6 +37,7 @@ class InstrumentPluginTest {
     @BeforeEach
     void setUp() {
         server = MockBukkit.mock();
+        MockBukkit.createMockPlugin("TLibs");
         // bStats must not start its submission thread or reject the unrelocated test classes.
         try (MockedConstruction<Metrics> metrics = mockConstruction(Metrics.class)) {
             plugin = MockBukkit.load(InstrumentPlugin.class);
@@ -61,7 +64,7 @@ class InstrumentPluginTest {
         ConsoleCommandSenderMock console = (ConsoleCommandSenderMock) server.getConsoleSender();
         assertTrue(server.dispatchCommand(console, "instruments list"));
         List<String> messages = new ArrayList<>();
-        for (String message = console.nextMessage(); message != null; message = console.nextMessage()) {
+        for (String message = Said.next(console); message != null; message = Said.next(console)) {
             messages.add(message);
         }
         return messages;
@@ -87,12 +90,26 @@ class InstrumentPluginTest {
     void loadsInstrumentsOnTheFirstTick() {
         // The bundled instruments need MMOItems, which is not installed, so point one at a vanilla item.
         plugin.getConfig().set("lute.item", "v.note_block");
-        assertEquals(List.of("§cNo instruments are loaded."), list());
+        assertEquals(List.of("No instruments are loaded."), list());
 
         server.getScheduler().performOneTick();
 
-        assertEquals(List.of("§aLoaded instruments (§61§a):", "§elute"), list());
+        assertEquals(List.of("Loaded instruments (1)\nlute"), list());
         assertEquals("{\"chartId\":\"instruments_loaded\",\"data\":{\"value\":\"1\"}}", submit(SimplePie.class));
+    }
+
+    @Test
+    void reloadingTellsStaffAboutABrokenMessagesFile() throws Exception {
+        java.nio.file.Path texts = plugin.getDataFolder().toPath().resolve("messages.yml");
+        java.nio.file.Files.writeString(texts, "keyboard: [");
+        ConsoleCommandSenderMock console = (ConsoleCommandSenderMock) server.getConsoleSender();
+        server.dispatchCommand(console, "instruments reload");
+        Said.once(console, "messages.yml has problems");
+
+        java.nio.file.Files.writeString(texts, "");
+        server.dispatchCommand(console, "instruments reload");
+        Said.once(console, "messages.yml has problems");
+        Said.times(2, console, "Config reloaded. 0 instrument(s) loaded.");
     }
 
     @Test
@@ -167,12 +184,14 @@ class InstrumentPluginTest {
         assertTrue(player.performCommand("music record 1"));
         server.getScheduler().performTicks(61); // the count-in
         server.getPluginManager().callEvent(new PlayerItemHeldEvent(player, 8, 0));
-        while (player.nextMessage() != null) {
+        while (Said.next(player) != null) {
             // Skip the project and count-in messages.
         }
 
+        assertTrue(plugin.isRecording(player));
         assertTrue(player.performCommand("music stop"));
-        assertEquals("Recording stopped. Review the take: /music preview take, then /music keep or /music discard.", player.nextMessage());
+        assertFalse(plugin.isRecording(player));
+        assertEquals("Recording stopped. Review the take with /music preview take, then /music keep or /music discard.", Said.next(player));
     }
 
     @Test

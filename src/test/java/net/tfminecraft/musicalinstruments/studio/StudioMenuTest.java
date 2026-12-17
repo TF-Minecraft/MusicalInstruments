@@ -1,5 +1,7 @@
 package net.tfminecraft.musicalinstruments.studio;
 
+import net.tfminecraft.musicalinstruments.Said;
+import org.junit.jupiter.api.extension.ExtendWith;
 import net.kyori.adventure.text.Component;
 import net.tfminecraft.musicalinstruments.InstrumentPlugin;
 import org.bukkit.Location;
@@ -28,6 +30,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
+@ExtendWith(Said.class)
 class StudioMenuTest {
     @Test
     void keepingTakePreservesLatestTrackMix() throws Exception {
@@ -255,7 +258,7 @@ class StudioMenuTest {
         click(15, ClickType.LEFT); // Keep on track 1, while the pending take belongs to track 2.
         executeClick();
         verify(studio, never()).edit(any(), any());
-        verify(player).sendMessage("No pending take on this track");
+        Said.once(player, "There is no new take on this track.");
     }
 
     @Test
@@ -490,12 +493,12 @@ class StudioMenuTest {
         click(11, ClickType.SHIFT_LEFT); executeClick();
         verify(studio).edit(player, project);
         click(20, ClickType.LEFT); executeClick();
-        verify(player).sendMessage("Record and keep this track first");
+        Said.once(player, "Record and keep this track first.");
         click(25, ClickType.LEFT); executeClick();
         verify(studio).edit(player, project.discard());
         when(studio.requireProject(player)).thenReturn(project.discard());
         click(24, ClickType.LEFT); executeClick();
-        verify(player).sendMessage("No pending take on this track");
+        Said.once(player, "There is no new take on this track.");
         click(51, ClickType.LEFT); executeClick();
         click(13, ClickType.SHIFT_LEFT); executeClick();
         verify(studio).edit(player, new Project(project.song(), null, 101, false));

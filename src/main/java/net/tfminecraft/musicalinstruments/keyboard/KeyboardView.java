@@ -1,5 +1,6 @@
 package net.tfminecraft.musicalinstruments.keyboard;
 
+import net.tfminecraft.musicalinstruments.util.Texts;
 import io.papermc.paper.dialog.Dialog;
 import io.papermc.paper.registry.RegistryKey;
 import io.papermc.paper.registry.data.dialog.DialogBase;
@@ -29,7 +30,6 @@ public final class KeyboardView {
     /** Width of the three-dot chord mark glyph. */
     private static final int MARK_WIDTH = 12;
     private static final Key DEFAULT_FONT = Key.key("minecraft", "default");
-    private static final String OPTIONS_LABEL = "Instrument Options...";
     /** Clickable padding either side of the label (the label is about 100 px wide). */
     private static final int LABEL_PAD = 25;
 
@@ -115,7 +115,7 @@ public final class KeyboardView {
         out.append(Component.text(String.valueOf(KeyboardFont.BUTTON)).clickEvent(click));
         out.append(Component.newline());
         out.append(Component.text(KeyboardFont.space(LABEL_PAD)).clickEvent(click));
-        out.append(Component.text(OPTIONS_LABEL)
+        out.append(Component.text(Texts.fixed("keyboard.options-button"))
                 .font(DEFAULT_FONT)
                 .shadowColor(ShadowColor.shadowColor(0xFF3F3F3F))
                 .clickEvent(click));
@@ -156,7 +156,7 @@ public final class KeyboardView {
     private static Component chordCell(String text, int index, int column) {
         return Component.text(text)
                 .clickEvent(ClickEvent.custom(chordKey(index), "{}"))
-                .hoverEvent(HoverEvent.showText(Component.text(NOTE_NAMES[column] + " chord")));
+                .hoverEvent(HoverEvent.showText(Component.text(Texts.fixed("keyboard.chord", "note", NOTE_NAMES[column]))));
     }
 
     /** One glyph of the given width centred in a keyboard column. */

@@ -18,7 +18,7 @@ public record Song(UUID id, UUID owner, String author, String title, List<Track>
                 || title == null || title.isBlank() || title.length() > 64
                 || title.chars().anyMatch(Character::isISOControl) || title.indexOf('\u00a7') >= 0
                 || tracks.size() > MAX_TRACKS) {
-            throw new IllegalArgumentException("Title must contain 1-64 ordinary characters");
+            throw Refusal.error("project.bad-title");
         }
         var slots = new HashSet<Integer>();
         int count = 0;
@@ -29,7 +29,7 @@ public record Song(UUID id, UUID owner, String author, String title, List<Track>
             count += track.notes().size();
         }
         if (count > MAX_NOTES) {
-            throw new IllegalArgumentException("Song has too many notes");
+            throw Refusal.error("project.too-many-notes");
         }
     }
 

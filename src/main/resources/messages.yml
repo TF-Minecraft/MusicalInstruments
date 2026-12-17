@@ -1,0 +1,262 @@
+# Every text MusicalInstruments shows. A key holds text, or any of type, text, channel, sound and prefix.
+# Colours come from TLibs' message-style.yml: <text>, <val>, <accent>, <hint>, <success>, <error>, <warning>...
+# Each text can use the placeholders it has here.
+# Errors have "sound: none" because a note would disturb the music.
+# In a menu icon the first line is the name and the rest is the lore.
+# The note guides of /instruments keybinds are in config.yml.
+
+# The /instruments command
+instruments:
+  usage: "Usage: <accent>/instruments <play|keybinds|list|give|reload>"
+  give-usage: "Usage: <accent>/instruments give <instrument>"
+  none-in-off-hand: { sound: none, text: "No instrument<bar><text>Hold one in your off-hand" }
+  none-held: { sound: none, text: "No instrument<bar><text>Hold one to play it" }
+  no-guide: "This instrument has no key guide."
+  unknown: { sound: none, text: "There is no instrument called <val>{instrument}</val>." }
+  given: "You received <val>{instrument}</val>."
+  none-loaded: { sound: none, text: "No instruments are loaded." }
+  list: "<header>Loaded instruments</header> (<val>{count}</val>)\n{instruments}"
+
+# The on-screen keyboard
+keyboard:
+  disabled: { sound: none, text: "The instrument keyboard is disabled." }
+  # These two are part of the drawn keyboard, so their colours are not used. The button fits about 22 letters.
+  options-button: "Instrument Options..."
+  chord: "{note} chord"
+  options:
+    title: "<header>Instrument options"
+    playing: "Playing: <accent>{instrument}"
+    playing-unknown: "Playing: <accent>Instrument"
+    rows: "Top row: high notes. Middle row: normal notes. Bottom row: low notes."
+    chords: "Chords: click the small gold dots under a note to play its chord."
+    size: "Keyboard size"
+    size-small: "Small"
+    size-medium: "Medium"
+    size-large: "Large (GUI scale 3 or lower)"
+    rings: "Ring effect (off: flash only)"
+    done: "<success>Done"
+    done-hint: "Back to the keyboard"
+
+# The /music command
+music:
+  usage: "Usage: <accent>/music {usage}"
+  help:
+    projects: "<header>Recording commands</header>\n<bullet><accent>/music new <title> | projects | open <project-id> | status | title <title>"
+    staff: "<bullet><accent>/music studio</accent> opens the studio anywhere (staff)"
+    recording: |-
+      <bullet><accent>/music record <track> | stop | preview [take] | keep | discard</accent>
+      <bullet><accent>/music volume <track> <0-2> | mute <track> | remove <track></accent>
+      <bullet><accent>/music bpm <40-240> | metronome <on|off></accent>
+      <bullet><accent>/music blank | publish | copy | reset confirm</accent>
+      <bullet>Right-click an empty jukebox with a published disc to play it.
+  studio-is-staff: { sound: none, text: "Right-click a recording station to open the studio. Only staff can open it by command." }
+  use-project-id: { sound: none, text: "Use a project ID from <accent>/music projects</accent>." }
+  whole-number: { sound: none, text: "Enter a whole number." }
+  volume-range: { sound: none, text: "Volume must be between <val>0</val> and <val>2</val>." }
+  reset-confirm: { sound: none, text: "Use <accent>/music reset confirm</accent> to clear your editable project." }
+  no-projects: "No projects yet. Create a song with <accent>/music new <title></accent> or at a recording station."
+  project: "<bullet><accent>{title}</accent><bar><muted>{id}"
+  status:
+    song: "<accent>{title}</accent><bar><val>{seconds}s</val><bar><val>{bpm}</val> BPM"
+    track: "<bullet>Track <val>{track}</val>: <val>{notes}</val> notes, volume <val>{volume}"
+    track-muted: "<bullet>Track <val>{track}</val>: <val>{notes}</val> notes, volume <val>{volume}</val> (muted)"
+    take: "<bullet>New take for track <val>{track}</val>: <accent>/music preview take</accent>, <accent>keep</accent> or <accent>discard</accent>."
+
+# Using the studio
+studio:
+  refused: { sound: none, text: "{reason}" }
+  failed: { sound: none, text: "Your recording could not be read or saved. Your disc was kept. Tell staff about this." }
+  needs-recovery: { sound: none, text: "Your studio needs to be recovered by staff: {reason}" }
+  no-character: { sound: none, text: "Choose an active character before using the recording studio." }
+  session-changed: { sound: none, text: "Your character session changed." }
+  no-permission: { sound: none, text: "You don't have permission to use the recording studio." }
+  no-station: { sound: none, text: "Use a recording station within <val>5</val> blocks to open the studio." }
+  too-far: { sound: none, text: "Stay near your recording station to use its controls." }
+  busy: { sound: none, text: "All music sessions are busy<bar><text>Try again later" }
+  still-saving: { sound: none, text: "Your project is still saving<bar><text>Try again shortly" }
+  stop-first: { sound: none, text: "Stop the recording with <accent>/music stop</accent> first." }
+
+# Song projects
+project:
+  created: "Project created. Hold an instrument and use <accent>/music record 1</accent>."
+  renamed: "Project renamed."
+  opened: "Opened <val>{title}</val>."
+  deleted: "Deleted <val>{title}</val>. Published discs keep their music."
+  cleared: "Your editable project was cleared. Published discs keep their music."
+  none: { sound: none, text: "Create a project with <accent>/music new <title></accent> first." }
+  full: { sound: none, text: "Your studio is full (<val>{max}</val> projects). Delete an old project first: right-click its song in the library." }
+  gone: { sound: none, text: "That project is no longer available." }
+  not-yours: { sound: none, text: "This is not your project." }
+  not-your-characters: { sound: none, text: "This project belongs to another character." }
+  owner-unknown: { sound: none, text: "Your project's owner could not be checked." }
+  changed-delete: { sound: none, text: "The project changed. Open the delete confirmation again." }
+  changed-clear: { sound: none, text: "The project changed. Open the confirmation again." }
+  changed-settings: { sound: none, text: "The project changed. Open its settings again." }
+  changed-active: { sound: none, text: "Your active project changed. Open it again from your projects." }
+  save-failed: { sound: none, text: "Your project could not be saved. Your changes are kept and will be saved again. Tell staff if this continues." }
+  no-title: { sound: none, text: "Enter a song title." }
+  bad-title: { sound: none, text: "A title must have <val>1</val> to <val>64</val> ordinary characters." }
+  bad-tempo: { sound: none, text: "Tempo must be between <val>40</val> and <val>240</val> BPM." }
+  too-many-notes: { sound: none, text: "This song has too many notes." }
+  tempo-changed: "Metronome tempo changed. Recorded notes keep their timing."
+  metronome-enabled: "Metronome turned on."
+  metronome-disabled: "Metronome turned off."
+  track-changed: "Track <val>{track}</val> updated."
+
+# Recording and listening
+recording:
+  starts: "Recording starts in <val>{seconds}</val> seconds. Play with the hotbar, or right-click your instrument for the keyboard. <accent>/music stop</accent> ends the take."
+  started: "Recording track <val>{track}</val> now."
+  # Above the hotbar, redrawn while you record
+  countdown: "<waiting>Recording in</waiting> <val>{seconds}"
+  display: "<error>●</error> Track <val>{track}</val><bar><val>{time}</val><bar><val>{notes}</val> notes"
+  # Why a take ended, then what to do with it
+  ended:
+    stopped: "Recording stopped."
+    note-limit: "Note limit reached."
+    bad-sample: "This instrument's sound can't be recorded."
+    character-changed: "Recording stopped because your character changed."
+    time-limit: "Maximum duration reached."
+    save-failed: "<warning>Your take could not be saved, so recording stopped to protect it.</warning>"
+    disconnected: "Recording stopped because you disconnected."
+    session-ended: "Recording stopped because your character session ended."
+    shutdown: "Recording stopped because the server is shutting down."
+  nothing-captured: "{reason} No notes were captured, so the previous track was kept."
+  review: "{reason} Review the take with <accent>/music preview take</accent>, then <accent>/music keep</accent> or <accent>/music discard</accent>."
+  kept: "Take kept. It replaced the previous track."
+  discarded: "Take discarded. The previous track was kept."
+  preview-take: "Previewing the new take with the other tracks."
+  preview-mix: "Previewing the saved mix."
+  preview-track: "Listening to saved track <val>{track}</val>."
+  preview-stopped: "Preview stopped."
+  no-instrument: { sound: none, text: "No instrument<bar><text>Hold one in your hand or off-hand" }
+  take-waiting: { sound: none, text: "Use <accent>/music keep</accent> or <accent>/music discard</accent> for the previous take first." }
+  bad-track: { sound: none, text: "Track must be between <val>1</val> and <val>{max}</val>." }
+  nothing-to-preview: { sound: none, text: "No take to preview" }
+  nothing-to-keep: { sound: none, text: "No take to keep" }
+  no-take-here: { sound: none, text: "There is no new take on this track." }
+  no-saved-take: { sound: none, text: "That track has no saved take." }
+  no-tracks: { sound: none, text: "Record and keep a track first." }
+  no-track: { sound: none, text: "Record and keep this track first." }
+  all-silent: { sound: none, text: "Every saved track is muted or silent. Unmute or raise a track first." }
+  track-muted: { sound: none, text: "Unmute this track to listen to it." }
+  track-silent: { sound: none, text: "Raise this track's volume to listen to it." }
+
+# Music discs and jukeboxes
+disc:
+  blank-made: "Your music disc is now a blank recording disc."
+  blank-made-from-inventory: "A music disc from your inventory is now a blank recording disc."
+  published: "Published <val>{title}</val>. Existing discs keep this edition."
+  published-on-disc: "Published <val>{title}</val> on your disc. Other copies keep their previous music."
+  published-from-inventory: "Published <val>{title}</val> on a blank disc from your inventory."
+  copied: "Copied the recorded disc onto your blank disc."
+  copied-from-inventory: "Copied the recorded disc onto a blank disc from your inventory."
+  confirm-overwrite: "This replaces the recording on this disc. Click Publish again within <val>10</val> seconds to confirm."
+  pick-up: "Pick up one music disc from your inventory, then place it on <accent>Publish full song</accent>."
+  place-one: { sound: none, text: "Place exactly one music disc on <accent>Publish full song</accent>." }
+  hold-ordinary: { sound: none, text: "Hold one ordinary music disc in your main hand." }
+  hold-blank: { sound: none, text: "Hold one blank disc in your main hand. <accent>/music blank</accent> converts an ordinary disc." }
+  hold-recorded: { sound: none, text: "Hold the recorded disc you want to copy in your off-hand." }
+  need-blank: { sound: none, text: "Put a blank recording disc in your inventory first." }
+  need-ordinary: { sound: none, text: "Put an ordinary music disc in your inventory first." }
+  need-space: { sound: none, text: "Leave one free inventory slot to separate a disc from this stack." }
+  review-first: { sound: none, text: "Keep or discard your new take first." }
+  nothing-audible: { sound: none, text: "The mix needs at least one audible note." }
+  wait: { sound: none, text: "Too soon<bar><text>You can publish again in <val>{seconds}</val> seconds" }
+  daily-limit: { sound: none, text: "You can publish <val>{max}</val> new song editions a day. Try again in <val>{time}</val>." }
+  daily-limit-hours: "{count} hours"
+  daily-limit-minutes: "{count} minutes"
+  no-copy-permission: { sound: none, text: "You don't have permission to copy recording discs." }
+  no-play-permission: { sound: none, text: "You don't have permission to play recording discs." }
+  blank: { sound: none, text: "This disc is blank. Publish a song on it in a recording studio first." }
+  unreadable: { sound: none, text: "This recording disc can't be played." }
+  already-playing: { sound: none, text: "This jukebox is already playing" }
+  jukebox-changed: { sound: none, text: "The jukebox changed before the disc could be inserted." }
+
+# The studio's windows
+menu:
+  title:
+    library: "♫ Your song projects"
+    editor: "♫ Recording studio"
+    settings: "♫ Song settings"
+  library:
+    info: "<header>Your songs</header>\n<val>{count}</val>/<val>{max}</val> projects\n<hint>Left-click to open a song\n<hint>Right-click to delete a song after confirmation"
+    song: "<accent><b>{title}</b>\n<val>{tracks}</val> tracks<bar><val>{time}</val>\n{take}\n<hint>Left-click to open\n<hint>Right-click to delete after confirmation"
+    no-take: "No new take"
+    take: "New take on track <val>{track}"
+    empty: "<header>Your studio is empty</header>\nCreate your first song with the green button below."
+    create: "<success><b>Create a new song</b></success>\nChoose its title, then open its recording studio.\nLimit: <val>{max}</val> projects. Songs are kept until you delete them."
+    full: "<error><b>Studio full - delete a song first</b></error>\nRight-click an old song to delete it after confirmation.\nLimit: <val>{max}</val> projects. Songs are kept until you delete them."
+  song: "<accent><b>{title}</b>\nBy <val>{author}</val>\n{status}\n<val>{tracks}</val> saved tracks<bar><val>{time}</val>\n<hint>Click for song settings"
+  status:
+    recording: "<danger>Recording</danger> track <val>{track}</val><bar><val>{time}"
+    listening: "<busy>Listening"
+    ready: "<ready>Ready"
+  to-projects: "<header>All projects"
+  to-recording: "<header>Back to recording"
+  track:
+    record: "<header>Record track {track}</header>\n{state}\n<val>{time}</val><bar><val>{notes}</val> notes\nInstruments: <val>{instruments}</val>\n<hint>Click to record</hint> while your other saved tracks play"
+    record-empty: "<header>Record track {track}</header>\n{state}\nNo saved notes yet.\n<hint>Click to record</hint> while your other saved tracks play"
+    state-recording: "<danger>Recording"
+    state-take: "<waiting>New take ready"
+    state-empty: "<muted>Empty track"
+    state-saved: "<ready>Saved track"
+    volume: "<header>Track {track} volume: {percent}%</header>\nLeft: <val>+25%</val><bar>Right: <val>-25%</val><bar>Shift: <val>100%</val>\nOnly this track is changed."
+    volume-empty: "<header>Track {track} volume: {percent}%</header>\nLeft: <val>+25%</val><bar>Right: <val>-25%</val><bar>Shift: <val>100%</val>\nKeep a take before mixing."
+    audible: "<success><b>Track {track}: audible</b></success>\n<hint>Click to turn this track's sound off or on"
+    muted: "<error><b>Track {track}: muted</b></error>\n<hint>Click to turn this track's sound off or on"
+    listen: "<header>Listen to track {track}</header>\nHear only this saved track.\nUse <accent>Listen to full song</accent> below to hear the whole song."
+    listen-take: "<warning><b>Listen to take {track}</b></warning>\nHear this new take with your other saved tracks."
+    keep-take: "<success><b>Keep take {track}</b></success>\nReplace this track's saved version."
+    discard-take: "<error><b>Discard take {track}</b></error>\nKeep the previous saved version."
+    listen-no-take: "<muted><b>Listen to take {track}</b></muted>\nNo new take on this track."
+    keep-no-take: "<muted><b>Keep take {track}</b></muted>\nNo new take on this track."
+    discard-no-take: "<muted><b>Discard take {track}</b></muted>\nNo new take on this track."
+  previous-tracks: "<header>Previous tracks"
+  more-tracks: "<header>More tracks"
+  guide: |-
+    <header>Recording guide</header>
+    Each row controls one track.
+    Hold your instrument and click Record.
+    Off-hand: hotbar notes. Hand: right-click for the keyboard.
+    Reopen your project to stop, then listen, keep or discard.
+    The bottom bar controls the whole project.
+  guide-chat: "Each row controls one track. The bottom bar controls the full project. Hold an instrument and record: off-hand plays with the hotbar, right-click a held instrument for the keyboard. Stop, then review your take."
+  listen-song: "<header>Listen to full song</header>\nAll saved, audible tracks in this project."
+  stop: "<error><b>Stop recording / preview</b></error>\nFinish the active take or stop private listening."
+  publish: |-
+    <header>Publish full song</header>
+    Pick up one music disc and place it on this button.
+    Overwrites that disc with the saved mix.
+    Recorded discs: click twice to confirm overwriting.
+    Review new takes first.
+  settings: "<header>Song settings</header>\nEdit the title, tempo and recording metronome."
+  song-title: "<header>Title:</header> <accent>{title}</accent>\n<hint>Click to rename this project"
+  tempo: "<header>Tempo: {bpm} BPM</header>\nLeft: <val>+5 BPM</val><bar>Right: <val>-5 BPM</val>\nShift: change by <val>1 BPM</val>\nControls recording clicks, not recorded note timing."
+  metronome-on: "<header>Metronome: on</header>\n<hint>Click to silence the metronome while recording</hint>\nOnly you hear it. Clicks are never recorded.\nThe count-in always plays."
+  metronome-off: "<header>Metronome: off</header>\n<hint>Click to hear the metronome while recording</hint>\nOnly you hear it. Clicks are never recorded.\nThe count-in always plays."
+  clear: "<error><b>Clear this project</b></error>\nRequires confirmation. Other projects and published discs are kept."
+
+dialog:
+  song-title: "Song title"
+  create:
+    title: "<header>Create a song"
+    body: "Your other projects will be kept."
+    accept: "<success>Create"
+  rename:
+    title: "<header>Rename project"
+    accept: "<success>Save"
+  clear:
+    title: "<error><b>Clear this project?"
+    body: "This clears the editable tracks and new take of <val>{title}</val>. Published discs keep their music."
+    accept: "<error>Clear project"
+    cancel: "<success>Keep my song"
+  delete:
+    title: "<error><b>Delete this song?"
+    body: "Delete <val>{title}</val> with its editable tracks and new take? Other projects and published discs are kept."
+    accept: "<error>Delete song"
+    cancel: "<success>Keep song"
+
+staff:
+  reloaded: "Config reloaded. <val>{count}</val> instrument(s) loaded."
+  reload-problems: "messages.yml has problems, so some texts were not changed. See the console."

@@ -1,5 +1,7 @@
 package net.tfminecraft.musicalinstruments.studio;
 
+import net.tfminecraft.musicalinstruments.Said;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
@@ -22,6 +24,7 @@ import java.io.IOException;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+@ExtendWith(Said.class)
 class StudioListenerTest {
     private org.bukkit.plugin.Plugin plugin;
     private org.bukkit.scheduler.BukkitScheduler scheduler;
@@ -244,7 +247,7 @@ class StudioListenerTest {
         doThrow(new IllegalArgumentException("Use a recording station within 5 blocks to open the studio"))
                 .doThrow(new IOException("Disk full")).when(menu).open(player, block);
         listener.station(event(EquipmentSlot.HAND));
-        verify(player).sendMessage("Use a recording station within 5 blocks to open the studio");
+        Said.once(player, "Use a recording station within 5 blocks to open the studio");
         listener.station(event(EquipmentSlot.HAND));
         verify(studio).failure(eq(player), any(IOException.class));
     }
@@ -262,12 +265,12 @@ class StudioListenerTest {
         when(box.hasRecord()).thenReturn(false);
         when(discs.blank(disc)).thenReturn(true);
         listener.interact(event(EquipmentSlot.HAND));
-        verify(player).sendMessage(contains("This disc is blank"));
+        Said.once(player, "This disc is blank");
         verify(studio, never()).play(any(), any());
         when(discs.blank(disc)).thenReturn(false);
         doThrow(new IllegalArgumentException("Changed jukebox")).when(studio).play(block, disc);
         listener.interact(event(EquipmentSlot.HAND));
-        verify(player).sendMessage("Changed jukebox");
+        Said.once(player, "Changed jukebox");
     }
 
     @Test

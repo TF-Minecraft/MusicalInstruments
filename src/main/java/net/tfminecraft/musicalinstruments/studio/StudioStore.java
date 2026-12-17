@@ -1,5 +1,6 @@
 package net.tfminecraft.musicalinstruments.studio;
 
+import net.tfminecraft.musicalinstruments.util.Texts;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 
@@ -89,7 +90,7 @@ public final class StudioStore {
 
     public Project project(UUID owner, UUID id) throws IOException {
         Path file = projectFile(owner, id);
-        if (!Files.exists(file)) throw new IllegalArgumentException("That project is no longer available");
+        if (!Files.exists(file)) throw Refusal.error("project.gone");
         return decodeProject(file, owner, id);
     }
 
@@ -128,7 +129,7 @@ public final class StudioStore {
 
     /** Makes an existing project the owner's active one, without rewriting it. */
     public void select(UUID owner, UUID id) throws IOException {
-        if (!Files.exists(projectFile(owner, id))) throw new IllegalArgumentException("That project is no longer available");
+        if (!Files.exists(projectFile(owner, id))) throw Refusal.error("project.gone");
         point(owner, id);
     }
 
@@ -139,7 +140,7 @@ public final class StudioStore {
     public void delete(UUID owner, UUID id) throws IOException {
         // Validates identity and ownership of every project file.
         if (!index(owner).containsKey(id.toString())) {
-            throw new IllegalArgumentException("That project is no longer available");
+            throw Refusal.error("project.gone");
         }
         if (id.equals(selected(owner))) Files.delete(directory(owner).resolve(SELECTED));
         Files.deleteIfExists(projectFile(owner, id));
@@ -271,14 +272,14 @@ public final class StudioStore {
     public void requireAuthority(StudioIdentity.Owner owner, UUID id, UUID authorAccount) throws IOException {
         Path file = projectFile(owner.character(), id);
         if (!Files.exists(file)) {
-            if (!authorAccount.equals(owner.account())) throw new IllegalArgumentException("This is not your project");
+            if (!authorAccount.equals(owner.account())) throw Refusal.error("project.not-yours");
             return;
         }
         YamlConfiguration yaml = read(file);
         String account = yaml.getString("owner-account");
         String character = yaml.getString("owner-character");
         if (!owner.account().toString().equals(account) || !owner.character().toString().equals(character)) {
-            throw new IllegalArgumentException("This is not your character's project");
+            throw Refusal.error("project.not-your-characters");
         }
     }
 
@@ -402,8 +403,9 @@ public final class StudioStore {
         List<Long> recent = recentEditions(publishingAccount, now);
         if (perDay > 0 && recent.size() >= perDay) {
             long minutes = (recent.getFirst() + DAY_MILLIS - now + 59_999) / 60_000;
-            throw new IllegalArgumentException("You can publish " + perDay + " new song editions a day. Try again in "
-                    + (minutes > 90 ? (minutes + 59) / 60 + " hours" : minutes + " minutes"));
+            throw Refusal.error("disc.daily-limit", "max", perDay, "time", minutes > 90
+                    ? Texts.part("disc.daily-limit-hours", "count", (minutes + 59) / 60)
+                    : Texts.part("disc.daily-limit-minutes", "count", minutes));
         }
         publish(edition);
         recent.add(now);

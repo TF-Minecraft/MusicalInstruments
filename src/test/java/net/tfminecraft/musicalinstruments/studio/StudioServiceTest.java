@@ -1,5 +1,7 @@
 package net.tfminecraft.musicalinstruments.studio;
 
+import net.tfminecraft.musicalinstruments.Said;
+import org.junit.jupiter.api.extension.ExtendWith;
 import net.tfminecraft.musicalinstruments.InstrumentPlugin;
 import net.tfminecraft.musicalinstruments.managers.InstrumentManager;
 import org.bukkit.Location;
@@ -36,6 +38,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
+@ExtendWith(Said.class)
 class StudioServiceTest {
     @Test
     void stoppingPreviewStopsAlreadySentSamples() throws Exception {
@@ -113,7 +116,7 @@ class StudioServiceTest {
         assertEquals(kept, new StudioStore(directory).project(owner).orElseThrow());
         when(server.getPlayer(owner)).thenReturn(player);
         assertEquals(kept, studio.requireProject(player)); // Evicted after the write, then read back.
-        verify(player, never()).sendMessage(startsWith("Could not save"));
+        Said.times(0, player, "could not be saved");
     }
 
     @Test
@@ -193,7 +196,7 @@ class StudioServiceTest {
         studio.close();
         assertEquals("recovered", new StudioStore(directory).project(owner).orElseThrow()
                 .pending().notes().getFirst().sound());
-        verify(player, never()).sendMessage(startsWith("Take saved"));
+        Said.times(0, player, "Take saved");
     }
 
     @Test
@@ -203,7 +206,7 @@ class StudioServiceTest {
         studio.quit(player);
         studio.close();
         verify(store, never()).saveOwned(any(), any());
-        verify(player, never()).sendMessage(startsWith("Take saved"));
+        Said.times(0, player, "Take saved");
     }
 
     @Test
@@ -238,7 +241,7 @@ class StudioServiceTest {
         doThrow(new IOException("Disk full")).when(store).saveOwned(any(), any());
         studio.edit(player, renamed);
         awaitSaves();
-        verify(player).sendMessage(startsWith("Could not save your project"));
+        Said.once(player, "Your project could not be saved");
         assertEquals(renamed, studio.requireProject(player));
         assertEquals(project, new StudioStore(directory).project(owner).orElseThrow());
         doCallRealMethod().when(store).saveOwned(any(), any());
@@ -582,7 +585,7 @@ class StudioServiceTest {
         doThrow(new IOException("Disk full")).when(store).publish(any());
         IOException failure = assertThrows(IOException.class, () -> studio.publish(player));
         studio.failure(player, failure);
-        verify(player).sendMessage(contains("Your disc was preserved"));
+        Said.once(player, "Your disc was kept");
         verify(inventory, never()).setItemInMainHand(any());
     }
 
@@ -596,7 +599,7 @@ class StudioServiceTest {
         when(discs.disc(any(Song.class), eq(disc))).thenReturn(disc);
         studio.publishOnDisc(player, disc);
         var wait = assertThrows(IllegalArgumentException.class, () -> studio.publishOnDisc(player, disc));
-        assertEquals("Wait 2 seconds before publishing again", wait.getMessage());
+        assertEquals("Too soon | You can publish again in 2 seconds", wait.getMessage());
         for (int elapsed = 0; elapsed < 40; elapsed++) tick.run();
         studio.publishOnDisc(player, disc);
         verify(store, times(1)).publish(any()); // Unchanged music reuses the first edition.
@@ -1004,6 +1007,26 @@ class StudioServiceTest {
 
 
     @Test
+    void theRecordingDisplayStaysAboveTheHotbarAndRefusalsDuringItGoToChat() throws Exception {
+        studio.save(player, new Project(song(), null, 100, false));
+        assertFalse(studio.recording(player));
+        studio.record(player, 2);
+        assertTrue(studio.recording(player));
+        for (int i = 0; i < 2; i++) tick.run();
+        studio.capture(player, "lute", "note", 4, 1);
+        for (int i = 0; i < 10; i++) tick.run();
+        assertEquals(List.of("\u25cf Track 2 | 00:00 | 0 notes", "\u25cf Track 2 | 00:00 | 1 notes"), Said.aboveHotbar(player));
+
+        var noInstrument = Refusal.denied("recording.no-instrument");
+        Refusal.tell(player, noInstrument, studio.recording(player));
+        assertEquals(2, Said.aboveHotbar(player).size());
+        studio.stop(player);
+        Said.once(player, "Recording stopped. Review the take with /music preview take");
+        Refusal.tell(player, noInstrument, studio.recording(player));
+        assertEquals(3, Said.aboveHotbar(player).size());
+    }
+
+    @Test
     void takesNeedAnInstrumentInEitherHand() throws Exception {
         ItemStack offHand = mock(ItemStack.class);
         ItemStack mainHand = mock(ItemStack.class);
@@ -1012,7 +1035,7 @@ class StudioServiceTest {
         when(manager.getInstrument(any())).thenReturn(null);
         studio.save(player, new Project(song(), null, 100, false));
         var error = assertThrows(IllegalArgumentException.class, () -> studio.record(player, 1));
-        assertEquals("Hold an instrument in your hand or off-hand", error.getMessage());
+        assertEquals("No instrument | Hold one in your hand or off-hand", error.getMessage());
 
         // A held instrument plays through the on-screen keyboard.
         when(manager.getInstrument(mainHand)).thenReturn("lute");
@@ -1143,7 +1166,7 @@ class StudioServiceTest {
         studio.quit(player); awaitSaves();
         assertNotNull(studio.requireProject(player).pending());
         studio.close();
-        verify(player, atLeastOnce()).sendMessage(startsWith("Could not save your project"));
+        assertTrue(Said.all(player).toString().contains("Your project could not be saved"));
         doCallRealMethod().when(store).saveOwned(any(), any());
     }
 

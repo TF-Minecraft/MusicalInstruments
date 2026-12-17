@@ -1,5 +1,6 @@
 package net.tfminecraft.musicalinstruments.commands;
 
+import net.tfminecraft.musicalinstruments.util.Texts;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -7,6 +8,7 @@ import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import net.tfminecraft.musicalinstruments.InstrumentPlugin;
+import net.tfminecraft.tlibs.feedback.SharedText;
 import net.tfminecraft.musicalinstruments.managers.InstrumentManager;
 
 import java.util.ArrayList;
@@ -18,8 +20,6 @@ import java.util.List;
 // Subcommands: keybinds, list, give, reload.
 // ====================================
 public class InstrumentCommand implements CommandExecutor, TabCompleter {
-
-    private static final String USAGE = "§cUsage: /instruments <play|keybinds|list|give|reload>";
 
     private final InstrumentPlugin plugin;
     private final InstrumentManager manager;
@@ -33,7 +33,7 @@ public class InstrumentCommand implements CommandExecutor, TabCompleter {
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         // Check if the correct subcommand was provided
         if (args.length == 0) {
-            sender.sendMessage(USAGE);
+            Texts.usage(sender, "instruments.usage");
             return true;
         }
 
@@ -65,7 +65,7 @@ public class InstrumentCommand implements CommandExecutor, TabCompleter {
                 }
                 break;
             default:
-                sender.sendMessage(USAGE);
+                Texts.usage(sender, "instruments.usage");
                 break;
         }
 
@@ -74,7 +74,7 @@ public class InstrumentCommand implements CommandExecutor, TabCompleter {
 
     private boolean requirePermission(CommandSender sender, String permission) {
         if (!sender.hasPermission(permission)) {
-            sender.sendMessage("§cYou don't have permission to do that!");
+            Texts.shared(sender, SharedText.NO_PERMISSION);
             return false;
         }
 
@@ -83,7 +83,7 @@ public class InstrumentCommand implements CommandExecutor, TabCompleter {
 
     private boolean requirePlayer(CommandSender sender) {
         if (!(sender instanceof Player)) {
-            sender.sendMessage("§cOnly players can use this command!");
+            Texts.shared(sender, SharedText.PLAYERS_ONLY);
             return false;
         }
 
@@ -99,25 +99,16 @@ public class InstrumentCommand implements CommandExecutor, TabCompleter {
 
         // If no instrument is found, inform the player (if command is used without an instrument in hand)
         if (instrument == null) {
-            player.sendMessage("§cYou must be holding an instrument in your off-hand!");
+            Texts.denied(player, plugin.isRecording(player), "instruments.none-in-off-hand");
             return;
         }
 
         // Get the keybind message from config for this specific instrument
         String keybindMessage = manager.getKeybindMessage(instrument);
-        if (keybindMessage != null)
-        {
-            // Split message into new lines and send each one
-            String[] lines = keybindMessage.trim().split("\n");
-
-            for (String line : lines)
-            {
-                player.sendMessage(line);
-            }
-
+        if (keybindMessage != null) {
+            Texts.configured(player, keybindMessage.trim());
         } else {
-            // Fallback
-            player.sendMessage("§aYour instrument keybinds were not defined in the config.");
+            Texts.info(player, "instruments.no-guide");
         }
     }
 
@@ -128,12 +119,11 @@ public class InstrumentCommand implements CommandExecutor, TabCompleter {
         var instruments = manager.getAllInstruments();
 
         if (instruments.isEmpty()) {
-            sender.sendMessage("§cNo instruments are loaded.");
+            Texts.error(sender, "instruments.none-loaded");
             return;
         }
 
-        sender.sendMessage("§aLoaded instruments (§6" + instruments.size() + "§a):");
-        sender.sendMessage("§e" + String.join("§7, §e", instruments));
+        Texts.list(sender, "instruments.list", "count", instruments.size(), "instruments", String.join(", ", instruments));
     }
 
     // ====================================
@@ -141,7 +131,7 @@ public class InstrumentCommand implements CommandExecutor, TabCompleter {
     // ====================================
     private void handlePlay(Player player, String[] args) {
         if (plugin.getKeyboard() == null) {
-            player.sendMessage("§cThe instrument keyboard is disabled.");
+            Texts.error(player, "keyboard.disabled");
             return;
         }
         String instrument = plugin.getKeyboard().heldInstrument(player);
@@ -151,12 +141,12 @@ public class InstrumentCommand implements CommandExecutor, TabCompleter {
             instrument = manager.findInstrument(args[1]);
             free = true;
             if (instrument == null) {
-                player.sendMessage("§cUnknown instrument: §e" + args[1]);
+                Texts.error(player, "instruments.unknown", "instrument", args[1]);
                 return;
             }
         }
         if (instrument == null) {
-            player.sendMessage("§cHold an instrument to play it!");
+            Texts.denied(player, plugin.isRecording(player), "instruments.none-held");
             return;
         }
         plugin.getKeyboard().open(player, instrument, free);
@@ -167,7 +157,7 @@ public class InstrumentCommand implements CommandExecutor, TabCompleter {
     // ====================================
     private void handleGive(Player player, String[] args) {
         if (args.length < 2) {
-            player.sendMessage("§cUsage: /instruments give <instrument>");
+            Texts.usage(player, "instruments.give-usage");
             return;
         }
 
@@ -175,7 +165,7 @@ public class InstrumentCommand implements CommandExecutor, TabCompleter {
         String instrument = manager.findInstrument(args[1]);
 
         if (instrument == null) {
-            player.sendMessage("§cUnknown instrument: §e" + args[1]);
+            Texts.error(player, "instruments.unknown", "instrument", args[1]);
             return;
         }
 
@@ -183,7 +173,7 @@ public class InstrumentCommand implements CommandExecutor, TabCompleter {
         for (ItemStack leftover : player.getInventory().addItem(manager.getInstrumentItem(instrument)).values()) {
             player.getWorld().dropItemNaturally(player.getLocation(), leftover);
         }
-        player.sendMessage("§aYou received: §e" + instrument);
+        Texts.success(player, "instruments.given", "instrument", instrument);
     }
 
     // ====================================
@@ -191,8 +181,12 @@ public class InstrumentCommand implements CommandExecutor, TabCompleter {
     // ====================================
     private void handleReload(CommandSender sender) {
         plugin.reloadConfig();
+        Texts.reload();
         manager.loadTemplates();
-        sender.sendMessage("§aConfig reloaded. §e" + manager.getAllInstruments().size() + " §ainstrument(s) loaded.");
+        Texts.staff(sender, "staff.reloaded", "count", manager.getAllInstruments().size());
+        if (Texts.hasProblems()) {
+            Texts.staff(sender, "staff.reload-problems");
+        }
     }
 
     // ====================================

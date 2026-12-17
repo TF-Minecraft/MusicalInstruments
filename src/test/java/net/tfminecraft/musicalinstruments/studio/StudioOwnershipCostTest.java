@@ -54,7 +54,7 @@ class StudioOwnershipCostTest {
                     () -> studio.publishOnDisc(player, mock(ItemStack.class)))) assertThrows(IllegalArgumentException.class, refused);
             verify(ownership, times(5)).requireWritable(character); clearInvocations(ownership);
             studio.record(player, 1); verify(ownership, times(1)).requireWritable(character);
-            assertEquals("Stop the recording with /music stop first",
+            assertEquals("Stop the recording with /music stop first.",
                     assertThrows(IllegalArgumentException.class, () -> studio.create(player, "Busy", false)).getMessage());
             verify(ownership, times(1)).requireWritable(character);
             studio.stop(player);
@@ -75,7 +75,7 @@ class StudioOwnershipCostTest {
                     () -> studio.save(player, kept), () -> studio.deleteProject(player, kept), () -> studio.record(player, 1),
                     () -> studio.preview(player, false), () -> studio.publish(player), () -> studio.token(player))) {
                 var error = assertThrows(IllegalArgumentException.class, refused);
-                assertTrue(error.getMessage().startsWith("Studio ownership needs recovery"), error.getMessage());
+                assertTrue(error.getMessage().startsWith("Your studio needs to be recovered by staff"), error.getMessage());
             }
             assertEquals(before, helper.snapshot());
             assertEquals(kept, studio.requireProject(player));

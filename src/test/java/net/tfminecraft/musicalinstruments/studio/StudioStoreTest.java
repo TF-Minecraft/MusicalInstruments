@@ -163,11 +163,11 @@ class StudioStoreTest {
         store.publishEdition(retitled(song, "Second"), 2);
         assertEquals(first, store.publishEdition(song, 2)); // Republishing does not count.
         var limit = assertThrows(IllegalArgumentException.class, () -> store.publishEdition(retitled(song, "Third"), 2));
-        assertTrue(limit.getMessage().endsWith("Try again in 60 minutes"), limit.getMessage());
+        assertTrue(limit.getMessage().endsWith("Try again in 60 minutes."), limit.getMessage());
         when(clock.millis()).thenReturn(start + java.util.concurrent.TimeUnit.HOURS.toMillis(24));
         store.publishEdition(retitled(song, "Third"), 2); // The first publication left the window.
         limit = assertThrows(IllegalArgumentException.class, () -> store.publishEdition(retitled(song, "Fourth"), 2));
-        assertTrue(limit.getMessage().endsWith("Try again in 23 hours"), limit.getMessage());
+        assertTrue(limit.getMessage().endsWith("Try again in 23 hours."), limit.getMessage());
         Path log = directory.resolve("editions").resolve(song.owner() + ".log");
         assertEquals(2, Files.readAllLines(log).size()); // Older entries are dropped.
         Files.writeString(log, "damaged\n" + Files.readString(log));

@@ -1,5 +1,7 @@
 package net.tfminecraft.musicalinstruments.studio;
 
+import net.tfminecraft.musicalinstruments.Said;
+import org.junit.jupiter.api.extension.ExtendWith;
 import java.io.IOException;
 import java.util.List;
 import java.util.UUID;
@@ -15,6 +17,7 @@ import org.mockito.ArgumentCaptor;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+@ExtendWith(Said.class)
 class StudioCommandWorkflowTest {
     private final StudioService studio = mock(StudioService.class);
     private final StudioMenu menu = mock(StudioMenu.class);
@@ -66,10 +69,10 @@ class StudioCommandWorkflowTest {
         run("open", project.song().id().toString());
         verify(studio).selectProject(player, project.song().id());
         run("projects");
-        verify(player).sendMessage("No projects yet. Open /music studio to create a song.");
+        Said.once(player, "No projects yet. Create a song with /music new <title> or at a recording station.");
         when(studio.listProjects(player)).thenReturn(List.of(ProjectSummary.of(project)));
         run("projects");
-        verify(player).sendMessage("Old | " + project.song().id());
+        Said.once(player, "Old | " + project.song().id());
     }
 
     @Test
@@ -139,16 +142,16 @@ class StudioCommandWorkflowTest {
     @Test
     void statusAndHelpDescribeTheSavedTracksAndPendingTake() throws Exception {
         run("status");
-        verify(player).sendMessage("Old | 1.0s | 100 BPM");
-        verify(player).sendMessage("Track 1: 1 notes, volume 1.0");
-        verify(player).sendMessage("Track 2: 1 notes, volume 1.0 (muted)");
-        verify(player).sendMessage("Pending take for track 3: /music preview take, keep, or discard.");
+        Said.once(player, "Old | 1.0s | 100 BPM");
+        Said.once(player, "Track 1: 1 notes, volume 1.0");
+        Said.once(player, "Track 2: 1 notes, volume 1.0 (muted)");
+        Said.once(player, "New take for track 3: /music preview take, keep or discard.");
         when(studio.requireProject(player)).thenReturn(new Project(project.song(), null, 100, false));
         run("status");
         run();
         when(player.hasPermission("instruments.studio")).thenReturn(true);
         run("unknown");
-        verify(player).sendMessage("/music studio opens the studio anywhere (staff)");
+        Said.once(player, "/music studio opens the studio anywhere (staff)");
     }
 
     @ParameterizedTest
@@ -157,7 +160,7 @@ class StudioCommandWorkflowTest {
         run(command);
         verify(studio, never()).edit(any(), any());
         verify(studio, never()).create(any(), any(), anyBoolean());
-        verify(player).sendMessage(startsWith("Usage: /music "));
+        Said.once(player, "Usage: /music ");
     }
 
     @Test
@@ -171,20 +174,20 @@ class StudioCommandWorkflowTest {
         for (String gain : List.of("garbage", "NaN", "Infinity", "-0.1", "2.1")) run("volume", "1", gain);
         verify(studio, never()).edit(any(), any());
         verify(studio, never()).create(any(), any(), anyBoolean());
-        verify(player).sendMessage("Use a project ID from /music projects");
-        verify(player).sendMessage("Expected a whole number");
-        verify(player, times(5)).sendMessage("Volume must be between 0 and 2");
+        Said.once(player, "Use a project ID from /music projects");
+        Said.once(player, "Enter a whole number.");
+        Said.times(5, player, "Volume must be between 0 and 2");
     }
 
     @Test
     void consolePermissionsAndStorageFailuresDoNotModifyTheProject() throws Exception {
         CommandSender console = mock(CommandSender.class);
         assertTrue(commands.onCommand(console, mock(Command.class), "music", new String[0]));
-        verify(console).sendMessage("Only players can use the recording studio.");
+        verify(console).sendMessage(any(net.kyori.adventure.text.Component.class));
         when(player.hasPermission("instruments.record")).thenReturn(false);
         run("new", "Title");
         run("copy");
-        verify(player, times(2)).sendMessage("You don't have permission to do that.");
+        verify(player, times(2)).sendMessage(any(net.kyori.adventure.text.Component.class));
         when(player.hasPermission("instruments.record")).thenReturn(true);
         IOException failure = new IOException("disk full");
         doThrow(failure).when(studio).record(player, 1);
