@@ -1,5 +1,6 @@
 package net.tfminecraft.musicalinstruments;
 
+import net.tfminecraft.musicalinstruments.util.Texts;
 import org.bstats.bukkit.Metrics;
 import org.bstats.charts.AdvancedPie;
 import org.bstats.charts.SimplePie;
@@ -47,6 +48,7 @@ public class InstrumentPlugin extends JavaPlugin {
         getLogger().info("MusicalInstruments is enabled!");
 
         saveDefaultConfig();
+        Texts.load(this);
 
         manager = new InstrumentManager(this, new ItemResolver(getLogger()));
 
@@ -132,6 +134,11 @@ public class InstrumentPlugin extends JavaPlugin {
 
     public KeyboardService getKeyboard() {
         return keyboard;
+    }
+
+    /** Whether the recording display covers the space above this player's hotbar. */
+    public boolean isRecording(Player player) {
+        return studio.recording(player);
     }
 
     public void recordInstrumentPlay(String instrument) {

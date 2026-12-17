@@ -1,5 +1,6 @@
 package net.tfminecraft.musicalinstruments.studio;
 
+import net.tfminecraft.musicalinstruments.util.Texts;
 import io.papermc.paper.dialog.Dialog;
 import io.papermc.paper.dialog.DialogResponseView;
 import io.papermc.paper.registry.data.dialog.ActionButton;
@@ -8,9 +9,7 @@ import io.papermc.paper.registry.data.dialog.action.DialogAction;
 import io.papermc.paper.registry.data.dialog.body.DialogBody;
 import io.papermc.paper.registry.data.dialog.input.DialogInput;
 import io.papermc.paper.registry.data.dialog.type.DialogType;
-import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickCallback;
-import net.kyori.adventure.text.format.NamedTextColor;
 import net.tfminecraft.musicalinstruments.InstrumentPlugin;
 import org.bukkit.Location;
 import org.bukkit.block.Block;
@@ -51,19 +50,19 @@ public final class StudioDialogs {
         studio.requireProjectSpace(player);
         AtomicBoolean used = new AtomicBoolean();
         Dialog dialog = Dialog.create(builder -> builder.empty()
-                .base(DialogBase.builder(Component.text("Create a song", NamedTextColor.GOLD))
-                        .body(List.of(DialogBody.plainMessage(Component.text("Your other projects will be kept."))))
-                        .inputs(List.of(DialogInput.text("title", Component.text("Song title"))
+                .base(DialogBase.builder(Texts.part("dialog.create.title"))
+                        .body(List.of(DialogBody.plainMessage(Texts.part("dialog.create.body"))))
+                        .inputs(List.of(DialogInput.text("title", Texts.part("dialog.song-title"))
                                 .initial("Untitled").maxLength(64).width(300).build()))
                         .canCloseWithEscape(true).build())
                 .type(DialogType.confirmation(
-                        ActionButton.create(Component.text("Create", NamedTextColor.GREEN), null, 150,
+                        ActionButton.create(Texts.part("dialog.create.accept"), null, 150,
                                 action(player, token, station, used, (target, view) -> {
                                     String title = view.getText("title");
-                                    if (title == null) throw new IllegalArgumentException("Enter a song title");
+                                    if (title == null) throw Refusal.error("project.no-title");
                                     studio.create(target, title.strip(), false);
                                 })),
-                        ActionButton.create(Component.text("Back", NamedTextColor.GRAY), null, 150,
+                        ActionButton.create(Texts.button("back"), null, 150,
                                 action(player, token, station, used, (target, view) -> {}, library)))));
         player.closeInventory();
         player.showDialog(dialog);
@@ -77,19 +76,19 @@ public final class StudioDialogs {
         UUID id = project.song().id();
         var accept = action(player, token, station, used, (target, view) -> {
             String title = view.getText("title");
-            if (title == null) throw new IllegalArgumentException("Please enter a title");
+            if (title == null) throw Refusal.error("project.no-title");
             Project current = studio.requireProject(target);
             applySettings(target, id, title, current.bpm(), current.metronome());
         });
         var cancel = action(player, token, station, used, (target, view) -> {});
         Dialog dialog = Dialog.create(builder -> builder.empty()
-                .base(DialogBase.builder(Component.text("Rename project", NamedTextColor.GOLD))
-                        .inputs(List.of(DialogInput.text("title", Component.text("Song title"))
+                .base(DialogBase.builder(Texts.part("dialog.rename.title"))
+                        .inputs(List.of(DialogInput.text("title", Texts.part("dialog.song-title"))
                                 .initial(project.song().title()).maxLength(64).width(300).build()))
                         .canCloseWithEscape(true).build())
                 .type(DialogType.confirmation(
-                        ActionButton.create(Component.text("Save", NamedTextColor.GREEN), null, 150, accept),
-                        ActionButton.create(Component.text("Back", NamedTextColor.GRAY), null, 150, cancel))));
+                        ActionButton.create(Texts.part("dialog.rename.accept"), null, 150, accept),
+                        ActionButton.create(Texts.button("back"), null, 150, cancel))));
         player.closeInventory();
         player.showDialog(dialog);
     }
@@ -100,19 +99,18 @@ public final class StudioDialogs {
         Project project = studio.requireProject(player);
         AtomicBoolean used = new AtomicBoolean();
         Dialog dialog = Dialog.create(builder -> builder.empty()
-                .base(DialogBase.builder(Component.text("Clear this project?", NamedTextColor.RED))
-                        .body(List.of(DialogBody.plainMessage(Component.text(
-                                "This clears the editable tracks and pending take of '" + project.song().title()
-                                        + "'. Published discs keep their music.")))).canCloseWithEscape(true).build())
+                .base(DialogBase.builder(Texts.part("dialog.clear.title"))
+                        .body(List.of(DialogBody.plainMessage(Texts.part(
+                                "dialog.clear.body", "title", project.song().title())))).canCloseWithEscape(true).build())
                 .type(DialogType.confirmation(
-                        ActionButton.create(Component.text("Clear project", NamedTextColor.RED), null, 150,
+                        ActionButton.create(Texts.part("dialog.clear.accept"), null, 150,
                                 action(player, token, station, used, (target, view) -> {
                                     if (!studio.requireProject(target).equals(project)) {
-                                        throw new IllegalArgumentException("The project changed. Open the confirmation again");
+                                        throw Refusal.error("project.changed-clear");
                                     }
                                     studio.create(target, "Untitled", true);
                                 })),
-                        ActionButton.create(Component.text("Keep my song", NamedTextColor.GREEN), null, 150,
+                        ActionButton.create(Texts.part("dialog.clear.cancel"), null, 150,
                                 action(player, token, station, used, (target, view) -> {})))));
         player.closeInventory();
         player.showDialog(dialog);
@@ -124,14 +122,14 @@ public final class StudioDialogs {
         Project project = studio.project(player, id);
         AtomicBoolean used = new AtomicBoolean();
         Dialog dialog = Dialog.create(builder -> builder.empty()
-                .base(DialogBase.builder(Component.text("Delete this song?", NamedTextColor.RED))
-                        .body(List.of(DialogBody.plainMessage(Component.text("Delete '" + project.song().title()
-                                + "' and its editable tracks and pending take? Other projects and published discs are kept."))))
+                .base(DialogBase.builder(Texts.part("dialog.delete.title"))
+                        .body(List.of(DialogBody.plainMessage(Texts.part(
+                                "dialog.delete.body", "title", project.song().title()))))
                         .canCloseWithEscape(true).build())
                 .type(DialogType.confirmation(
-                        ActionButton.create(Component.text("Delete song", NamedTextColor.RED), null, 150,
+                        ActionButton.create(Texts.part("dialog.delete.accept"), null, 150,
                                 action(player, token, station, used, (target, view) -> studio.deleteProject(target, project), library)),
-                        ActionButton.create(Component.text("Keep song", NamedTextColor.GREEN), null, 150,
+                        ActionButton.create(Texts.part("dialog.delete.cancel"), null, 150,
                                 action(player, token, station, used, (target, view) -> {}, library)))));
         player.closeInventory();
         player.showDialog(dialog);
@@ -141,7 +139,7 @@ public final class StudioDialogs {
         Project project = studio.requireProject(player);
         Song song = project.song();
         if (!song.id().equals(projectId)) {
-            throw new IllegalArgumentException("The project changed. Open its settings again");
+            throw Refusal.error("project.changed-settings");
         }
         studio.edit(player, new Project(new Song(song.id(), song.owner(), song.author(), title.strip(), song.tracks()),
                 project.pending(), bpm, metronome));
@@ -164,7 +162,7 @@ public final class StudioDialogs {
                     response.apply(target, view);
                     destination.open(target, block);
                 } catch (IllegalArgumentException ex) {
-                    target.sendMessage(ex.getMessage());
+                    Refusal.tell(target, ex, studio.recording(target));
                 } catch (IOException ex) {
                     studio.failure(target, ex);
                 }

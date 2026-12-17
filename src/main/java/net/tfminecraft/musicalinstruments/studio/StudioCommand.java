@@ -1,5 +1,7 @@
 package net.tfminecraft.musicalinstruments.studio;
 
+import net.tfminecraft.musicalinstruments.util.Texts;
+import net.tfminecraft.tlibs.feedback.SharedText;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -26,23 +28,23 @@ public final class StudioCommand implements CommandExecutor, TabCompleter {
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (!(sender instanceof Player player)) {
-            sender.sendMessage("Only players can use the recording studio.");
+            Texts.shared(sender, SharedText.PLAYERS_ONLY);
             return true;
         }
         String action = args.length == 0 ? "help" : args[0].toLowerCase(Locale.ROOT);
         if (!player.hasPermission(action.equals("copy") ? "instruments.copy" : "instruments.record")) {
-            player.sendMessage("You don't have permission to do that.");
+            Texts.shared(player, SharedText.NO_PERMISSION);
             return true;
         }
         try {
             if (action.equals("studio") && !player.hasPermission("instruments.studio")) {
-                throw new IllegalArgumentException("Right-click a recording station to open the studio. Opening it by command is reserved for staff");
+                throw Refusal.error("music.studio-is-staff");
             }
             switch (action) {
                 case "new" -> {
                     need(args, 2, "new <title>");
                     studio.create(player, title(args), false);
-                    player.sendMessage("Project created. Hold an instrument and use /music record 1.");
+                    Texts.success(player, "project.created");
                 }
                 case "title" -> {
                     need(args, 2, "title <title>");
@@ -50,21 +52,21 @@ public final class StudioCommand implements CommandExecutor, TabCompleter {
                     Song song = project.song();
                     studio.edit(player, new Project(new Song(song.id(), song.owner(), song.author(), title(args), song.tracks()),
                             project.pending(), project.bpm(), project.metronome()));
-                    player.sendMessage("Project renamed.");
+                    Texts.success(player, "project.renamed");
                 }
                 case "studio" -> menu.open(player, null);
                 case "projects" -> {
                     var projects = studio.listProjects(player);
-                    if (projects.isEmpty()) player.sendMessage("No projects yet. Open /music studio to create a song.");
-                    for (ProjectSummary project : projects) player.sendMessage(project.title() + " | " + project.id());
+                    if (projects.isEmpty()) Texts.info(player, "music.no-projects");
+                    for (ProjectSummary project : projects) Texts.list(player, "music.project", "title", project.title(), "id", project.id());
                 }
                 case "open" -> {
                     need(args, 2, "open <project-id>");
                     UUID id;
                     try { id = UUID.fromString(args[1]); }
-                    catch (IllegalArgumentException ex) { throw new IllegalArgumentException("Use a project ID from /music projects"); }
+                    catch (IllegalArgumentException ex) { throw Refusal.error("music.use-project-id"); }
                     studio.selectProject(player, id);
-                    player.sendMessage("Opened '" + studio.requireProject(player).song().title() + "'.");
+                    Texts.success(player, "project.opened", "title", studio.requireProject(player).song().title());
                 }
                 case "record" -> {
                     need(args, 2, "record <track>");
@@ -73,15 +75,15 @@ public final class StudioCommand implements CommandExecutor, TabCompleter {
                 case "stop" -> studio.stop(player);
                 case "keep" -> {
                     studio.edit(player, studio.requireProject(player).accept());
-                    player.sendMessage("Take kept. The previous track was replaced.");
+                    Texts.success(player, "recording.kept");
                 }
                 case "discard" -> {
                     studio.edit(player, studio.requireProject(player).discard());
-                    player.sendMessage("Take discarded. The previous track was preserved.");
+                    Texts.success(player, "recording.discarded");
                 }
                 case "preview" -> {
                     if (args.length > 1 && !args[1].equalsIgnoreCase("take")) {
-                        throw new IllegalArgumentException("Usage: /music preview [take]");
+                        throw Refusal.usage("preview [take]");
                     }
                     studio.preview(player, args.length > 1);
                 }
@@ -92,7 +94,7 @@ public final class StudioCommand implements CommandExecutor, TabCompleter {
                     int slot = integer(args[1]);
                     Track track = project.song().track(slot);
                     if (track == null) {
-                        throw new IllegalArgumentException("That track has no saved take");
+                        throw Refusal.error("recording.no-saved-take");
                     }
                     Song song = switch (action) {
                         case "volume" -> project.song().replace(track.mix(gain(args[2]), track.muted()));
@@ -100,22 +102,23 @@ public final class StudioCommand implements CommandExecutor, TabCompleter {
                         default -> project.song().remove(slot);
                     };
                     studio.edit(player, new Project(song, project.pending(), project.bpm(), project.metronome()));
-                    player.sendMessage("Track " + slot + " updated.");
+                    Texts.success(player, "project.track-changed", "track", slot);
                 }
                 case "bpm" -> {
                     need(args, 2, "bpm <40-240>");
                     Project project = studio.requireProject(player);
                     studio.edit(player, new Project(project.song(), project.pending(), integer(args[1]), project.metronome()));
-                    player.sendMessage("Metronome tempo updated. Recorded note timing is preserved.");
+                    Texts.success(player, "project.tempo-changed");
                 }
                 case "metronome" -> {
                     need(args, 2, "metronome <on|off>");
                     if (!args[1].equalsIgnoreCase("on") && !args[1].equalsIgnoreCase("off")) {
-                        throw new IllegalArgumentException("Usage: /music metronome <on|off>");
+                        throw Refusal.usage("metronome <on|off>");
                     }
                     Project project = studio.requireProject(player);
-                    studio.edit(player, new Project(project.song(), project.pending(), project.bpm(), args[1].equalsIgnoreCase("on")));
-                    player.sendMessage("Metronome " + args[1].toLowerCase(Locale.ROOT) + ".");
+                    boolean on = args[1].equalsIgnoreCase("on");
+                    studio.edit(player, new Project(project.song(), project.pending(), project.bpm(), on));
+                    Texts.success(player, on ? "project.metronome-enabled" : "project.metronome-disabled");
                 }
                 case "blank" -> studio.makeBlank(player);
                 case "publish" -> studio.publish(player);
@@ -123,16 +126,16 @@ public final class StudioCommand implements CommandExecutor, TabCompleter {
                 case "reset" -> {
                     need(args, 2, "reset confirm");
                     if (!args[1].equalsIgnoreCase("confirm")) {
-                        throw new IllegalArgumentException("Use /music reset confirm to clear your editable project");
+                        throw Refusal.error("music.reset-confirm");
                     }
                     studio.create(player, "Untitled", true);
-                    player.sendMessage("Editable project cleared. Published editions are preserved.");
+                    Texts.success(player, "project.cleared");
                 }
                 case "status" -> status(player);
                 default -> help(player);
             }
         } catch (IllegalArgumentException ex) {
-            player.sendMessage(ex.getMessage());
+            Refusal.tell(player, ex, studio.recording(player));
         } catch (IOException ex) {
             studio.failure(player, ex);
         }
@@ -141,29 +144,26 @@ public final class StudioCommand implements CommandExecutor, TabCompleter {
 
     private void status(Player player) throws IOException {
         Project project = studio.requireProject(player);
-        player.sendMessage(project.song().title() + " | " + project.song().lengthTicks() / 20.0 + "s | " + project.bpm() + " BPM");
+        Texts.list(player, "music.status.song", "title", project.song().title(),
+                "seconds", project.song().lengthTicks() / 20.0, "bpm", project.bpm());
         for (Track track : project.song().tracks()) {
-            player.sendMessage("Track " + track.slot() + ": " + track.notes().size() + " notes, volume "
-                    + track.gain() + (track.muted() ? " (muted)" : ""));
+            Texts.list(player, track.muted() ? "music.status.track-muted" : "music.status.track",
+                    "track", track.slot(), "notes", track.notes().size(), "volume", track.gain());
         }
         if (project.pending() != null) {
-            player.sendMessage("Pending take for track " + project.pending().slot() + ": /music preview take, keep, or discard.");
+            Texts.list(player, "music.status.take", "track", project.pending().slot());
         }
     }
 
     private void help(Player player) {
-        player.sendMessage("/music new <title> | projects | open <project-id> | status | title <title>");
-        if (player.hasPermission("instruments.studio")) player.sendMessage("/music studio opens the studio anywhere (staff)");
-        player.sendMessage("/music record <track> | stop | preview [take] | keep | discard");
-        player.sendMessage("/music volume <track> <0-2> | mute <track> | remove <track>");
-        player.sendMessage("/music bpm <40-240> | metronome <on|off>");
-        player.sendMessage("/music blank | publish | copy | reset confirm");
-        player.sendMessage("Right-click an empty jukebox with a published disc to play it.");
+        Texts.list(player, "music.help.projects");
+        if (player.hasPermission("instruments.studio")) Texts.list(player, "music.help.staff");
+        Texts.list(player, "music.help.recording");
     }
 
     private void need(String[] args, int count, String usage) {
         if (args.length < count) {
-            throw new IllegalArgumentException("Usage: /music " + usage);
+            throw Refusal.usage(usage);
         }
     }
 
@@ -175,7 +175,7 @@ public final class StudioCommand implements CommandExecutor, TabCompleter {
         try {
             return Integer.parseInt(value);
         } catch (NumberFormatException ex) {
-            throw new IllegalArgumentException("Expected a whole number");
+            throw Refusal.error("music.whole-number");
         }
     }
 
@@ -188,7 +188,7 @@ public final class StudioCommand implements CommandExecutor, TabCompleter {
         } catch (NumberFormatException ignored) {
             // The error below also handles NaN and infinity.
         }
-        throw new IllegalArgumentException("Volume must be between 0 and 2");
+        throw Refusal.error("music.volume-range");
     }
 
     @Override

@@ -1,5 +1,6 @@
 package net.tfminecraft.musicalinstruments.studio;
 
+import net.tfminecraft.musicalinstruments.util.Texts;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.block.Jukebox;
@@ -58,9 +59,9 @@ public final class StudioListener implements Listener {
             } else if (!box.hasRecord() && studio.discs().custom(held)) {
                 event.setCancelled(true);
                 if (studio.discs().blank(held)) {
-                    player.sendMessage("This disc is blank. Publish a song on it in a recording studio first.");
+                    Texts.error(player, "disc.blank");
                 } else if (!player.hasPermission("instruments.play")) {
-                    player.sendMessage("You don't have permission to play recording discs.");
+                    Texts.error(player, "disc.no-play-permission");
                 } else if (itemAllowed) {
                     studio.play(event.getClickedBlock(), held);
                     // Always move exactly one physical disc, including in creative mode.
@@ -74,7 +75,7 @@ public final class StudioListener implements Listener {
                 }
             }
         } catch (IllegalArgumentException ex) {
-            player.sendMessage(ex.getMessage());
+            Refusal.tell(player, ex, studio.recording(player));
         } catch (IOException ex) {
             studio.failure(player, ex);
         }
@@ -115,7 +116,7 @@ public final class StudioListener implements Listener {
         try {
             menu.open(player, station);
         } catch (IllegalArgumentException ex) {
-            player.sendMessage(ex.getMessage());
+            Refusal.tell(player, ex, studio.recording(player));
         } catch (IOException ex) {
             studio.failure(player, ex);
         }

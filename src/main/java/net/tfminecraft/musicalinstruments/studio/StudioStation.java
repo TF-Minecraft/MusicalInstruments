@@ -122,11 +122,11 @@ public final class StudioStation {
 
     /** Throws unless the player may use the studio here; staff may use it without a station. */
     public void require(Player player, Block station) {
-        if (!player.hasPermission("instruments.record")) throw new IllegalArgumentException("You don't have permission to use the recording studio");
+        if (!player.hasPermission("instruments.record")) throw Refusal.error("studio.no-permission");
         if (station == null && player.hasPermission("instruments.studio")) return;
         if (station == null || !station.getWorld().equals(player.getWorld())
                 || station.getLocation().distanceSquared(player.getLocation()) > REACH_SQUARED || !matches(station)) {
-            throw new IllegalArgumentException("Use a recording station within 5 blocks to open the studio");
+            throw Refusal.error("studio.no-station");
         }
     }
 
@@ -134,7 +134,7 @@ public final class StudioStation {
         if (location == null) { require(player, (Block) null); return null; }
         if (!player.getWorld().equals(location.getWorld()) || location.distanceSquared(player.getLocation()) > REACH_SQUARED
                 || !player.getWorld().isChunkLoaded(location.getBlockX() >> 4, location.getBlockZ() >> 4)) {
-            throw new IllegalArgumentException("Stay near your recording station to use its controls");
+            throw Refusal.error("studio.too-far");
         }
         Block station = location.getBlock();
         require(player, station);

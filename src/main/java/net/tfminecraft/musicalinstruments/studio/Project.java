@@ -3,7 +3,7 @@ package net.tfminecraft.musicalinstruments.studio;
 public record Project(Song song, Track pending, int bpm, boolean metronome) {
     public Project {
         if (song == null || bpm < 40 || bpm > 240) {
-            throw new IllegalArgumentException("Tempo must be between 40 and 240 BPM");
+            throw Refusal.error("project.bad-tempo");
         }
         if (pending != null) {
             // A take uses its track's current mix. Without a saved track, as after removing it, the
@@ -16,7 +16,7 @@ public record Project(Song song, Track pending, int bpm, boolean metronome) {
 
     public Project accept() {
         if (pending == null) {
-            throw new IllegalArgumentException("No take to keep");
+            throw Refusal.denied("recording.nothing-to-keep");
         }
         return new Project(song.replace(pending), null, bpm, metronome);
     }

@@ -3,7 +3,8 @@ version: ${project.version}
 name: MusicalInstruments
 author: Justin
 api-version: '1.21.10'
-softdepend: [TLibs, RPCharacters, MMOItems, ItemsAdder, Nexo]
+depend: [TLibs]
+softdepend: [RPCharacters, MMOItems, ItemsAdder, Nexo]
 
 commands:
   instruments:

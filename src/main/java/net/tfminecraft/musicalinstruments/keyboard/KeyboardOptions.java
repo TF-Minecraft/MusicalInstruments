@@ -1,5 +1,6 @@
 package net.tfminecraft.musicalinstruments.keyboard;
 
+import net.tfminecraft.musicalinstruments.util.Texts;
 import io.papermc.paper.dialog.Dialog;
 import io.papermc.paper.dialog.DialogResponseView;
 import io.papermc.paper.registry.data.dialog.ActionButton;
@@ -11,9 +12,8 @@ import io.papermc.paper.registry.data.dialog.input.SingleOptionDialogInput;
 import io.papermc.paper.registry.data.dialog.type.DialogType;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import net.kyori.adventure.key.Key;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import net.tfminecraft.musicalinstruments.InstrumentPlugin;
 import net.tfminecraft.musicalinstruments.keyboard.KeyboardFont.Size;
 import org.bukkit.NamespacedKey;
@@ -68,26 +68,24 @@ public final class KeyboardOptions {
         Prefs prefs = this.prefs(player);
         List<SingleOptionDialogInput.OptionEntry> sizes = new ArrayList<>();
         for (Size size : Size.values()) {
-            sizes.add(SingleOptionDialogInput.OptionEntry.create(size.name(), Component.text(size.label()), size == prefs.size()));
+            sizes.add(SingleOptionDialogInput.OptionEntry.create(size.name(), Texts.part("keyboard.options.size-" + size.name().toLowerCase(Locale.ROOT)), size == prefs.size()));
         }
         List<DialogInput> inputs = new ArrayList<>();
-        inputs.add(DialogInput.singleOption("size", Component.text("Keyboard size"), sizes).width(200).build());
-        inputs.add(DialogInput.bool("rings", Component.text("Ring effect (off: flash only)")).initial(prefs.rings()).build());
-        String name = instrument.isEmpty() ? "instrument" : instrument.replace('_', ' ');
+        inputs.add(DialogInput.singleOption("size", Texts.part("keyboard.options.size"), sizes).width(200).build());
+        inputs.add(DialogInput.bool("rings", Texts.part("keyboard.options.rings")).initial(prefs.rings()).build());
+        String name = instrument.replace('_', ' ');
         List<DialogBody> body = List.of(
-                DialogBody.plainMessage(Component.text("Playing: ", NamedTextColor.GRAY)
-                        .append(Component.text(Character.toUpperCase(name.charAt(0)) + name.substring(1), NamedTextColor.GOLD)), 250),
-                DialogBody.plainMessage(Component.text(
-                        "Top row: high notes. Middle row: normal notes. Bottom row: low notes.", NamedTextColor.GRAY), 250),
-                DialogBody.plainMessage(Component.text(
-                        "Chords: click the small gold dots under a note to play its chord.", NamedTextColor.GRAY), 250));
-        ActionButton done = ActionButton.builder(Component.text("Done"))
-                .tooltip(Component.text("Back to the keyboard"))
+                DialogBody.plainMessage(name.isEmpty() ? Texts.part("keyboard.options.playing-unknown")
+                        : Texts.part("keyboard.options.playing", "instrument", Character.toUpperCase(name.charAt(0)) + name.substring(1)), 250),
+                DialogBody.plainMessage(Texts.part("keyboard.options.rows"), 250),
+                DialogBody.plainMessage(Texts.part("keyboard.options.chords"), 250));
+        ActionButton done = ActionButton.builder(Texts.part("keyboard.options.done"))
+                .tooltip(Texts.part("keyboard.options.done-hint"))
                 .width(150)
                 .action(DialogAction.customClick(DONE, null))
                 .build();
         return Dialog.create(builder -> builder.empty()
-                .base(DialogBase.builder(Component.text("Instrument Options"))
+                .base(DialogBase.builder(Texts.part("keyboard.options.title"))
                         .canCloseWithEscape(true)
                         .pause(false)
                         .afterAction(DialogBase.DialogAfterAction.NONE)

@@ -39,7 +39,6 @@ class KeyboardFontTest {
 
     @Test
     void sizesDescribeTheGridAndTheirGlyphs() {
-        assertEquals("Small", Size.SMALL.label());
         assertEquals(40, Size.MEDIUM.diameter());
         assertEquals(72, Size.LARGE.pitchX());
         assertEquals(7, Size.LARGE.lines());

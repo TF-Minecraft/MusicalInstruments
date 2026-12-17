@@ -1,5 +1,6 @@
 package net.tfminecraft.musicalinstruments.studio;
 
+import net.tfminecraft.musicalinstruments.util.Texts;
 import net.tfminecraft.musicalinstruments.InstrumentPlugin;
 import net.tfminecraft.musicalinstruments.managers.InstrumentManager;
 import org.bukkit.Location;
@@ -14,7 +15,6 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.io.File;
@@ -142,15 +142,15 @@ public final class StudioService {
         try {
             ownership.requireWritable(token.owner().character());
         }
-        catch (IOException ex) { throw new IllegalArgumentException("Studio ownership needs recovery: " + ex.getMessage(), ex); }
+        catch (IOException ex) { throw Refusal.error(ex, "studio.needs-recovery", "reason", ex.getMessage()); }
         return token;
     }
 
     // Reads need only the current session: every change, menu and dialog first passes token().
     private StudioIdentity.Token session(Player player) {
         StudioIdentity.Token token = identity.current(player).orElseThrow(
-                () -> new IllegalArgumentException("Choose an active character before using the recording studio"));
-        if (!current(token, player)) throw new IllegalArgumentException("Your character session changed");
+                () -> Refusal.error("studio.no-character"));
+        if (!current(token, player)) throw Refusal.error("studio.session-changed");
         owners.put(token.owner().character(), token.owner());
         if (!migrationAttempted) migrateOwnership();
         return token;
@@ -201,6 +201,9 @@ public final class StudioService {
         public boolean recording() { return track > 0; }
     }
 
+    /** Whether the recording display covers the space above this player's hotbar. */
+    public boolean recording(Player player) { return recordings.containsKey(player.getUniqueId()); }
+
     public Activity activity(Player player) {
         Capture capture = recordings.get(player.getUniqueId());
         if (capture == null) {
@@ -231,7 +234,7 @@ public final class StudioService {
     private Project requireProject(StudioIdentity.Token token) throws IOException {
         Project project = project(token);
         if (project == null) {
-            throw new IllegalArgumentException("Create a project with /music new <title> first");
+            throw Refusal.error("project.none");
         }
         return project;
     }
@@ -253,7 +256,7 @@ public final class StudioService {
 
     private void requireProjectSpace(StudioIdentity.Token token) throws IOException {
         if (listProjects(token).size() >= MAX_PROJECTS) {
-            throw new IllegalArgumentException("Your studio is full (36 projects). Delete an old project first: right-click its song in the library");
+            throw Refusal.error("project.full", "max", MAX_PROJECTS);
         }
     }
 
@@ -278,7 +281,7 @@ public final class StudioService {
         UUID id = expected.song().id();
         // Summaries omit notes, mix and settings, so they cannot protect a stale confirmation.
         if (!project(token, id).equals(expected)) {
-            throw new IllegalArgumentException("The project changed. Open the delete confirmation again");
+            throw Refusal.error("project.changed-delete");
         }
         store.delete(owner, id);
         completionIds.computeIfPresent(owner, (key, ids) -> ids.stream().filter(candidate -> !candidate.equals(id)).toList());
@@ -288,7 +291,7 @@ public final class StudioService {
             unsaved.remove(owner);
             stopPreview(player);
         }
-        player.sendMessage("Deleted '" + expected.song().title() + "'. Published discs keep their music.");
+        Texts.success(player, "project.deleted", "title", expected.song().title());
     }
 
     public List<ProjectSummary> listProjects(Player player) throws IOException { return listProjects(session(player)); }
@@ -388,7 +391,7 @@ public final class StudioService {
 
     private void requireOwner(StudioIdentity.Token token, Project project) {
         try { store.requireAuthority(token.owner(), project.song().id(), project.song().owner()); }
-        catch (IOException ex) { throw new IllegalArgumentException("Could not verify your project's owner", ex); }
+        catch (IOException ex) { throw Refusal.error(ex, "project.owner-unknown"); }
     }
 
     // Retries a write that failed. A project with no failed write already matches its files.
@@ -404,7 +407,7 @@ public final class StudioService {
 
     private void requireNotRecording(Player player) {
         if (recordings.containsKey(player.getUniqueId())) {
-            throw new IllegalArgumentException("Stop the recording with /music stop first");
+            throw Refusal.error("studio.stop-first");
         }
     }
 
@@ -424,7 +427,7 @@ public final class StudioService {
     private void requireSaved(Player player, StudioIdentity.Token token) {
         requireIdle(player, token);
         if (pendingSaves.containsKey(token.owner().character())) {
-            throw new IllegalArgumentException("Your project is still saving. Try again shortly");
+            throw Refusal.denied("studio.still-saving");
         }
     }
 
@@ -433,21 +436,20 @@ public final class StudioService {
         requireIdle(player, token);
         Project project = requireProject(token);
         if (project.pending() != null) {
-            throw new IllegalArgumentException("Use /music keep or /music discard for the previous take first");
+            throw Refusal.error("recording.take-waiting");
         }
         if (slot < 1 || slot > settings.tracks()) {
-            throw new IllegalArgumentException("Track must be between 1 and " + settings.tracks());
+            throw Refusal.error("recording.bad-track", "max", settings.tracks());
         }
         // Off-hand instruments play with the hotbar; a held instrument opens the on-screen keyboard.
         if (manager.getInstrument(player.getInventory().getItemInOffHand()) == null
                 && manager.getInstrument(player.getInventory().getItemInMainHand()) == null) {
-            throw new IllegalArgumentException("Hold an instrument in your hand or off-hand");
+            throw Refusal.denied("recording.no-instrument");
         }
         stopPreview(player);
         capacity();
         recordings.put(player.getUniqueId(), new Capture(project, slot, clock + settings.countInTicks(), token));
-        player.sendMessage("Recording starts in " + settings.countInTicks() / 20 + " seconds. Play with the hotbar, "
-                + "or right-click your instrument for the keyboard. /music stop ends the take.");
+        Texts.info(player, "recording.starts", "seconds", settings.countInTicks() / 20);
     }
 
     public void capture(Player player, String instrument, String sound, float volume, float pitch) {
@@ -468,13 +470,13 @@ public final class StudioService {
                 .mapToInt(t -> t.notes().size()).sum();
         if (capture.notes.size() >= settings.notesPerTrack()
                 || existing + capture.notes.size() >= settings.notesPerSong()) {
-            finish(player, capture, "Note limit reached");
+            finish(player, capture, "note-limit");
             return;
         }
         try {
             capture.notes.add(new Note(at, instrument, sound, volume, pitch));
         } catch (IllegalArgumentException ex) {
-            finish(player, capture, "The instrument sample is outside supported recording bounds");
+            finish(player, capture, "bad-sample");
         }
     }
 
@@ -482,9 +484,9 @@ public final class StudioService {
         stopPreview(player);
         Capture capture = recordings.get(player.getUniqueId());
         if (capture != null) {
-            finish(player, capture, "Recording stopped");
+            finish(player, capture, "stopped");
         } else {
-            player.sendMessage("Preview stopped.");
+            Texts.info(player, "recording.preview-stopped");
         }
     }
 
@@ -496,19 +498,19 @@ public final class StudioService {
         if (pending) {
             Track take = project.pending();
             if (take == null) {
-                throw new IllegalArgumentException("No take to preview");
+                throw Refusal.denied("recording.nothing-to-preview");
             }
             // The take carries its track's mix, but reviewing it must be audible even on a muted or silent track.
             song = song.replace(take.mix(take.gain() > 0 ? take.gain() : 1, false));
         }
         if (song.tracks().isEmpty()) {
-            throw new IllegalArgumentException("Record and keep a track first");
+            throw Refusal.error("recording.no-tracks");
         }
         if (!song.audible()) {
-            throw new IllegalArgumentException("Every saved track is muted or silent. Unmute or raise a track first");
+            throw Refusal.error("recording.all-silent");
         }
         previewSong(player, token, song);
-        player.sendMessage(pending ? "Previewing the new take with the other tracks." : "Previewing the saved mix.");
+        Texts.info(player, pending ? "recording.preview-take" : "recording.preview-mix");
     }
 
     public void previewTrack(Player player, int slot) throws IOException {
@@ -516,12 +518,12 @@ public final class StudioService {
         requireIdle(player, token);
         Song song = requireProject(token).song();
         Track track = song.track(slot);
-        if (track == null) throw new IllegalArgumentException("Record and keep this track first");
-        if (track.muted()) throw new IllegalArgumentException("Unmute this track to listen to it");
+        if (track == null) throw Refusal.error("recording.no-track");
+        if (track.muted()) throw Refusal.error("recording.track-muted");
         Song single = new Song(song.id(), song.owner(), song.author(), song.title(), List.of(track));
-        if (!single.audible()) throw new IllegalArgumentException("Raise this track's volume to listen to it");
+        if (!single.audible()) throw Refusal.error("recording.track-silent");
         previewSong(player, token, single);
-        player.sendMessage("Listening to saved track " + slot + ".");
+        Texts.info(player, "recording.preview-track", "track", slot);
     }
 
     private void previewSong(Player player, StudioIdentity.Token token, Song song) {
@@ -538,16 +540,16 @@ public final class StudioService {
     public void makeBlank(Player player) {
         ItemStack held = player.getInventory().getItemInMainHand();
         if (!ordinaryDisc(held) || held.getAmount() != 1) {
-            throw new IllegalArgumentException("Hold one ordinary music disc in your main hand");
+            throw Refusal.error("disc.hold-ordinary");
         }
         player.getInventory().setItemInMainHand(discs.blankDisc());
-        player.sendMessage("Converted your music disc into a blank recording disc.");
+        Texts.success(player, "disc.blank-made");
     }
 
     private void requireBlank(Player player) {
         ItemStack held = player.getInventory().getItemInMainHand();
         if (!discs.blank(held) || held.getAmount() != 1) {
-            throw new IllegalArgumentException("Hold one blank disc in your main hand. /music blank converts an ordinary disc");
+            throw Refusal.error("disc.hold-blank");
         }
     }
 
@@ -557,35 +559,35 @@ public final class StudioService {
         requireBlank(player);
         Song edition = publishEdition(player, token);
         player.getInventory().setItemInMainHand(discs.disc(edition));
-        player.sendMessage("Published '" + edition.title() + "'. Existing discs will keep this edition.");
+        Texts.success(player, "disc.published", "title", edition.title());
     }
 
     public ItemStack publishOnDisc(Player player, ItemStack disc) throws IOException {
         StudioIdentity.Token token = idleToken(player);
         requireIdle(player, token);
         if (!discs.musicDisc(disc) || disc.getAmount() != 1) {
-            throw new IllegalArgumentException("Pick up one music disc and place it on Publish full song");
+            throw Refusal.error("disc.place-one");
         }
         Song edition = publishEdition(player, token);
         ItemStack result = discs.disc(edition, disc);
-        player.sendMessage("Published '" + edition.title() + "' on your disc. Other copies keep their previous music.");
+        Texts.success(player, "disc.published-on-disc", "title", edition.title());
         return result;
     }
 
     private Song publishEdition(Player player, StudioIdentity.Token token) throws IOException {
         Project project = requireProject(token);
         if (project.pending() != null) {
-            throw new IllegalArgumentException("Keep or discard your pending take first");
+            throw Refusal.error("disc.review-first");
         }
         if (!project.song().audible()) {
-            throw new IllegalArgumentException("The mix needs at least one audible note");
+            throw Refusal.error("disc.nothing-audible");
         }
         // Each publication of changed music adds a file that discs may reference forever.
         lastPublished.values().removeIf(at -> clock - at >= settings.publishCooldownTicks());
         Long last = lastPublished.get(player.getUniqueId());
         if (last != null) {
             long seconds = (last + settings.publishCooldownTicks() - clock + 19) / 20;
-            throw new IllegalArgumentException("Wait " + seconds + " seconds before publishing again");
+            throw Refusal.denied("disc.wait", "seconds", seconds);
         }
         // No item is consumed when publication fails.
         Song edition = store.publishEdition(project.song(), player.getUniqueId(), settings.editionsPerDay());
@@ -598,10 +600,10 @@ public final class StudioService {
         requireBlank(player);
         UUID id = discs.songId(player.getInventory().getItemInOffHand());
         if (id == null) {
-            throw new IllegalArgumentException("Hold the recorded disc to copy in your off-hand");
+            throw Refusal.error("disc.hold-recorded");
         }
         player.getInventory().setItemInMainHand(discs.disc(edition(id)));
-        player.sendMessage("Copied the recorded disc using your blank disc.");
+        Texts.success(player, "disc.copied");
     }
 
     public boolean ordinaryDisc(ItemStack item) {
@@ -621,7 +623,7 @@ public final class StudioService {
     public void prepareBlankFromInventory(Player player) {
         DiscSlot slot = discSlot(player, false);
         slot.replace(discs.blankDisc());
-        player.sendMessage("A music disc from your inventory is now a blank recording disc.");
+        Texts.success(player, "disc.blank-made-from-inventory");
     }
 
     public void publishFromInventory(Player player) throws IOException {
@@ -630,20 +632,20 @@ public final class StudioService {
         DiscSlot slot = discSlot(player, true); // Check space before writing an edition or consuming a disc.
         Song edition = publishEdition(player, token);
         slot.replace(discs.disc(edition));
-        player.sendMessage("Published '" + edition.title() + "' on a blank disc from your inventory.");
+        Texts.success(player, "disc.published-from-inventory", "title", edition.title());
     }
 
     public void copyFromInventory(Player player) throws IOException {
         if (!player.hasPermission("instruments.copy")) {
-            throw new IllegalArgumentException("You don't have permission to copy recording discs");
+            throw Refusal.error("disc.no-copy-permission");
         }
         UUID id = discs.songId(player.getInventory().getItemInOffHand());
         if (id == null) {
-            throw new IllegalArgumentException("Hold the recorded disc to copy in your off-hand");
+            throw Refusal.error("disc.hold-recorded");
         }
         DiscSlot slot = discSlot(player, true);
         slot.replace(discs.disc(edition(id)));
-        player.sendMessage("Copied the recorded disc using a blank disc from your inventory.");
+        Texts.success(player, "disc.copied-from-inventory");
     }
 
     private DiscSlot discSlot(Player player, boolean blank) {
@@ -661,9 +663,8 @@ public final class StudioService {
             }
             needsSpace = true;
         }
-        if (needsSpace) throw new IllegalArgumentException("Leave one free inventory slot to separate a disc from this stack");
-        throw new IllegalArgumentException(blank ? "Put a blank recording disc in your inventory first"
-                : "Put an ordinary music disc in your inventory first");
+        if (needsSpace) throw Refusal.error("disc.need-space");
+        throw Refusal.error(blank ? "disc.need-blank" : "disc.need-ordinary");
     }
 
     private record DiscSlot(PlayerInventory inventory, int input, int output, ItemStack original) {
@@ -689,11 +690,11 @@ public final class StudioService {
     public void play(Block block, ItemStack disc) throws IOException {
         UUID id = discs.songId(disc);
         if (id == null) {
-            throw new IllegalArgumentException("Invalid recording disc");
+            throw Refusal.error("disc.unreadable");
         }
         BlockKey key = BlockKey.of(block);
         if (jukeboxes.containsKey(key)) {
-            throw new IllegalArgumentException("This jukebox is already playing");
+            throw Refusal.denied("disc.already-playing");
         }
         capacity();
         Song song = edition(id);
@@ -703,7 +704,7 @@ public final class StudioService {
         stopVanilla(block);
         box.setRecord(recording);
         if (!box.update(false, false)) {
-            throw new IllegalArgumentException("The jukebox changed before the disc could be inserted");
+            throw Refusal.error("disc.jukebox-changed");
         }
         stopVanilla(block);
         jukeboxes.put(key, new Playback(song, clock + 1));
@@ -730,7 +731,7 @@ public final class StudioService {
 
     private void capacity() {
         if (recordings.size() + previews.size() + jukeboxes.size() >= settings.sessions()) {
-            throw new IllegalArgumentException("All music sessions are busy. Try again later");
+            throw Refusal.denied("studio.busy");
         }
     }
 
@@ -744,26 +745,26 @@ public final class StudioService {
                 continue; // PlayerQuitEvent persists the take while the player is still accessible.
             }
             Capture capture = entry.getValue();
-            if (!current(capture.token, player)) { finish(player, capture, "Recording stopped when the character changed"); continue; }
+            if (!current(capture.token, player)) { finish(player, capture, "character-changed"); continue; }
             long elapsed = clock - capture.start;
             if (elapsed < 0) {
                 if (-elapsed % 20 == 0) {
-                    player.sendActionBar(net.kyori.adventure.text.Component.text("Recording in " + (-elapsed / 20) + "..."));
+                    Texts.progress(player, "recording.countdown", "seconds", -elapsed / 20);
                     click(player);
                 }
                 continue;
             }
             if (elapsed == 0) {
-                player.sendMessage("Recording track " + capture.slot + " now.");
+                Texts.info(player, "recording.started", "track", capture.slot);
             }
             if (elapsed % 10 == 0) {
                 int seconds = (int) elapsed / 20;
                 String time = String.format(java.util.Locale.ROOT, "%02d:%02d", seconds / 60, seconds % 60);
-                player.sendActionBar(Component.text("\u25cf Track " + capture.slot + "  |  " + time
-                        + "  |  " + capture.notes.size() + " notes", NamedTextColor.RED));
+                Texts.progress(player, "recording.display", "track", capture.slot, "time", time,
+                        "notes", capture.notes.size());
             }
             if (elapsed >= settings.durationTicks()) {
-                finish(player, capture, "Maximum duration reached");
+                finish(player, capture, "time-limit");
                 continue;
             }
             emit(player, capture.backing.due((int) elapsed));
@@ -775,7 +776,7 @@ public final class StudioService {
                 // Immutable snapshots keep YAML and disk work off the musical clock.
                 // Only one checkpoint per capture can be queued; this bounds the worker backlog.
                 if (capture.checkpoint.isCompletedExceptionally()) {
-                    finish(player, capture, "Checkpoint failed; recording stopped to protect your take");
+                    finish(player, capture, "save-failed");
                 } else if (capture.checkpoint.isDone()) {
                     capture.checkpoint = write(capture.token.owner(), capture.snapshot((int) elapsed));
                 }
@@ -850,12 +851,14 @@ public final class StudioService {
         player.playSound(player.getLocation(), "block.note_block.hat", SoundCategory.PLAYERS, 0.35f, 1);
     }
 
-    private void finish(Player player, Capture capture, String reason) {
+    /** Ends a take. {@code why} is a key of recording.ended in messages.yml. */
+    private void finish(Player player, Capture capture, String why) {
+        Component reason = Texts.part("recording.ended." + why);
         recordings.remove(player.getUniqueId());
         stopPreview(player);
-        player.sendActionBar(Component.empty());
+        player.sendActionBar(Component.empty()); // style-ok: clears the display
         if (capture.notes.isEmpty()) {
-            player.sendMessage(reason + ". No notes captured; the previous track was preserved.");
+            Texts.info(player, "recording.nothing-captured", "reason", reason);
             return;
         }
         Project result = capture.snapshot((int) Math.max(1, Math.min(settings.durationTicks(), clock - capture.start + 1)));
@@ -864,7 +867,7 @@ public final class StudioService {
         projects.put(character, result);
         unsaved.add(character);
         queueSave(capture.token.owner(), result);
-        player.sendMessage(reason + ". Review the take: /music preview take, then /music keep or /music discard.");
+        Texts.info(player, "recording.review", "reason", reason);
     }
 
     private void queueSave(StudioIdentity.Owner ref, Project project) {
@@ -922,8 +925,7 @@ public final class StudioService {
         if (player != null && identity.current(player).map(token -> token.owner().character().equals(owner)).orElse(false) == false) player = null;
         if (pending.isCompletedExceptionally()) {
             // Retried by the next change, every minute, on disconnect and on shutdown.
-            if (player != null) player.sendMessage("Could not save your project. Your changes are kept and will be saved again; "
-                    + "contact a server administrator if this continues.");
+            if (player != null) Texts.error(player, "project.save-failed");
             return;
         }
         // The latest write holds the cached project, so it now matches its files.
@@ -949,7 +951,7 @@ public final class StudioService {
     public void quit(Player player) {
         Capture capture = recordings.get(player.getUniqueId());
         if (capture != null) {
-            finish(player, capture, "Recording stopped on disconnect");
+            finish(player, capture, "disconnected");
         }
         stopPreview(player);
         StudioIdentity.Token token = identity.current(player).orElse(null);
@@ -964,7 +966,7 @@ public final class StudioService {
 
     public void end(Player player, StudioIdentity.Token ending) {
         Capture capture = recordings.get(player.getUniqueId());
-        if (capture != null && capture.token.equals(ending)) finish(player, capture, "Recording stopped when the character session ended");
+        if (capture != null && capture.token.equals(ending)) finish(player, capture, "session-ended");
         stopPreview(player);
         UUID character = ending.owner().character();
         completionIds.remove(character); completionLoaded.remove(character);
@@ -985,7 +987,7 @@ public final class StudioService {
         for (var entry : new ArrayList<>(recordings.entrySet())) {
             Player player = plugin.getServer().getPlayer(entry.getKey());
             if (player != null) {
-                finish(player, entry.getValue(), "Recording stopped on shutdown");
+                finish(player, entry.getValue(), "shutdown");
             }
         }
         retryFailedSaves();
@@ -1017,7 +1019,7 @@ public final class StudioService {
 
     public void failure(Player player, IOException ex) {
         plugin.getLogger().log(Level.SEVERE, "Studio storage operation failed for " + player.getUniqueId(), ex);
-        player.sendMessage("Could not read/write the recording. Your disc was preserved; contact a server administrator.");
+        Texts.error(player, "studio.failed");
     }
 
     private static final class QueuedSave {

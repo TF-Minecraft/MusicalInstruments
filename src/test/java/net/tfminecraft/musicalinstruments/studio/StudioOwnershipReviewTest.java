@@ -60,7 +60,7 @@ class StudioOwnershipReviewTest {
             rig.studio().record(rig.player(), 1);
             rig.tick().run();rig.tick().run();rig.tick().run();rig.studio().capture(rig.player(),"lute","kept_first_take",1,1);
             var error = assertThrows(IllegalArgumentException.class, () -> rig.studio().record(rig.player(), 2));
-            assertEquals("Stop the recording with /music stop first", error.getMessage());
+            assertEquals("Stop the recording with /music stop first.", error.getMessage());
             assertThrows(IllegalArgumentException.class,()->rig.studio().deleteProject(rig.player(),first));
             assertEquals(1,rig.studio().activity(rig.player()).track());assertEquals(1,rig.studio().activity(rig.player()).notes());
             rig.studio().stop(rig.player());rig.writer().submit(()->{}).get(3,TimeUnit.SECONDS);rig.tick().run();

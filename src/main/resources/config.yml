@@ -6,11 +6,11 @@ accordion:
 
   # Will be sent when a player uses /instruments keybinds
   keybind-message: |
-   §aUse keys 1-8 to play §6notes:
-   §e1-[C] 2-[D] 3-[E] 4-[F] 5-[G] 6-[A] 7-[B] 8-[C]
+   Use keys <val>1-8</val> to play <accent>notes</accent>:
+   <val>1-[C] 2-[D] 3-[E] 4-[F] 5-[G] 6-[A] 7-[B] 8-[C]</val>
    
-   §aHold shift to play §6chords:
-   §e1-[C] 2-[D] 3-[E] 4-[F] 5-[G] 6-[A] 7-[B] 8-[C]
+   Hold <val>Shift</val> to play <accent>chords</accent>:
+   <val>1-[C] 2-[D] 3-[E] 4-[F] 5-[G] 6-[A] 7-[B] 8-[C]</val>
    
   # Plays the defined sound by running /playsound `defined bellow` `player` ~ ~ ~ `volume` `pitch`
   # Works with vanilla sounds. Ex: `block.note_block.pling`
@@ -45,11 +45,11 @@ accordion:
 bagpipe:
   item: "m.instruments.bagpipe"
   keybind-message: |
-   §aUse keys 1-8 to play §6notes:
-   §e1-[C] 2-[D] 3-[E] 4-[F] 5-[G] 6-[A] 7-[B] 8-[C]
+   Use keys <val>1-8</val> to play <accent>notes</accent>:
+   <val>1-[C] 2-[D] 3-[E] 4-[F] 5-[G] 6-[A] 7-[B] 8-[C]</val>
    
-   §aHold shift to play §6additional notes:
-   §e9-[C] 10-[D] 11-[E] 12-[F] 13-[G] 14-[A] 15-[B] 16-[C]
+   Hold <val>Shift</val> to play <accent>additional notes</accent>:
+   <val>9-[C] 10-[D] 11-[E] 12-[F] 13-[G] 14-[A] 15-[B] 16-[C]</val>
    
   hotbar-sounds:
     1: instruments.bagpipe_1c_single
@@ -82,11 +82,11 @@ bagpipe:
 celtic_harp:
   item: "m.instruments.celtic_harp"
   keybind-message: |
-   §aUse keys 1-8 to play §6notes:
-   §e1-[C] 2-[D] 3-[E] 4-[F] 5-[G] 6-[A] 7-[B] 8-[C]
+   Use keys <val>1-8</val> to play <accent>notes</accent>:
+   <val>1-[C] 2-[D] 3-[E] 4-[F] 5-[G] 6-[A] 7-[B] 8-[C]</val>
    
-   §aHold shift to play §6chords:
-   §e1-[C] 2-[D] 3-[E] 4-[F] 5-[G] 6-[A] 7-[B] 8-[C]
+   Hold <val>Shift</val> to play <accent>chords</accent>:
+   <val>1-[C] 2-[D] 3-[E] 4-[F] 5-[G] 6-[A] 7-[B] 8-[C]</val>
    
   hotbar-sounds:
     1: instruments.celtic_harp_1c_single
@@ -119,11 +119,11 @@ celtic_harp:
 dulcimer:
   item: "m.instruments.dulcimer"
   keybind-message: |
-   §aUse keys 1-8 to play §6notes:
-   §e1-[C] 2-[D] 3-[E] 4-[F] 5-[G] 6-[A] 7-[B] 8-[C]
+   Use keys <val>1-8</val> to play <accent>notes</accent>:
+   <val>1-[C] 2-[D] 3-[E] 4-[F] 5-[G] 6-[A] 7-[B] 8-[C]</val>
    
-   §aHold shift to play §6chords:
-   §e1-[C] 2-[D] 3-[E] 4-[F] 5-[G] 6-[A] 7-[B] 8-[C]
+   Hold <val>Shift</val> to play <accent>chords</accent>:
+   <val>1-[C] 2-[D] 3-[E] 4-[F] 5-[G] 6-[A] 7-[B] 8-[C]</val>
    
   hotbar-sounds:
     1: instruments.dulcimer_1c_single
@@ -156,11 +156,11 @@ dulcimer:
 flute:
   item: "m.instruments.flute"
   keybind-message: |
-   §aUse keys 1-8 to play §6notes:
-   §e1-[C] 2-[D] 3-[E] 4-[F] 5-[G] 6-[A] 7-[B] 8-[C]
+   Use keys <val>1-8</val> to play <accent>notes</accent>:
+   <val>1-[C] 2-[D] 3-[E] 4-[F] 5-[G] 6-[A] 7-[B] 8-[C]</val>
    
-   §aHold shift to play §6additional notes:
-   §e9-[C] 10-[D] 11-[E] 12-[F] 13-[G] 14-[A] 15-[B] 16-[C]
+   Hold <val>Shift</val> to play <accent>additional notes</accent>:
+   <val>9-[C] 10-[D] 11-[E] 12-[F] 13-[G] 14-[A] 15-[B] 16-[C]</val>
    
   hotbar-sounds:
     1: instruments.flute_1c_single
@@ -193,11 +193,11 @@ flute:
 kalimba:
   item: "m.instruments.kalimba"
   keybind-message: |
-   §aUse keys 1-8 to play §6notes:
-   §e1-[C] 2-[D] 3-[E] 4-[F] 5-[G] 6-[A] 7-[B] 8-[C]
+   Use keys <val>1-8</val> to play <accent>notes</accent>:
+   <val>1-[C] 2-[D] 3-[E] 4-[F] 5-[G] 6-[A] 7-[B] 8-[C]</val>
    
-   §aHold shift to play §6chords:
-   §e1-[C] 2-[D] 3-[E] 4-[F] 5-[G] 6-[A] 7-[B] 8-[C]
+   Hold <val>Shift</val> to play <accent>chords</accent>:
+   <val>1-[C] 2-[D] 3-[E] 4-[F] 5-[G] 6-[A] 7-[B] 8-[C]</val>
    
   hotbar-sounds:
     1: instruments.kalimba_1c_single
@@ -230,11 +230,11 @@ kalimba:
 lute:
   item: "m.instruments.lute"
   keybind-message: |
-   §aUse keys 1-8 to play §6notes:
-   §e1-[C] 2-[D] 3-[E] 4-[F] 5-[G] 6-[A] 7-[B] 8-[C]
+   Use keys <val>1-8</val> to play <accent>notes</accent>:
+   <val>1-[C] 2-[D] 3-[E] 4-[F] 5-[G] 6-[A] 7-[B] 8-[C]</val>
    
-   §aHold shift to play §6chords:
-   §e1-[C] 2-[D] 3-[E] 4-[F] 5-[G] 6-[A] 7-[B] 8-[C]
+   Hold <val>Shift</val> to play <accent>chords</accent>:
+   <val>1-[C] 2-[D] 3-[E] 4-[F] 5-[G] 6-[A] 7-[B] 8-[C]</val>
    
   hotbar-sounds:
     1: instruments.lute_1c_single
@@ -267,11 +267,11 @@ lute:
 trumpet:
   item: "m.instruments.trumpet"
   keybind-message: |
-   §aUse keys 1-8 to play §6notes:
-   §e1-[C] 2-[D] 3-[E] 4-[F] 5-[G] 6-[A] 7-[B] 8-[C]
+   Use keys <val>1-8</val> to play <accent>notes</accent>:
+   <val>1-[C] 2-[D] 3-[E] 4-[F] 5-[G] 6-[A] 7-[B] 8-[C]</val>
    
-   §aHold shift to play §6additional notes:
-   §e9-[C] 10-[D] 11-[E] 12-[F] 13-[G] 14-[A] 15-[B] 16-[C]
+   Hold <val>Shift</val> to play <accent>additional notes</accent>:
+   <val>9-[C] 10-[D] 11-[E] 12-[F] 13-[G] 14-[A] 15-[B] 16-[C]</val>
    
   hotbar-sounds:
     1: instruments.trumpet_1c_single
@@ -304,11 +304,11 @@ trumpet:
 vielle:
   item: "m.instruments.vielle"
   keybind-message: |
-   §aUse keys 1-8 to play §6notes:
-   §e1-[C] 2-[D] 3-[E] 4-[F] 5-[G] 6-[A] 7-[B] 8-[C]
+   Use keys <val>1-8</val> to play <accent>notes</accent>:
+   <val>1-[C] 2-[D] 3-[E] 4-[F] 5-[G] 6-[A] 7-[B] 8-[C]</val>
    
-   §aHold shift to play §6chords:
-   §e1-[C] 2-[D] 3-[E] 4-[F] 5-[G] 6-[A] 7-[B] 8-[C]
+   Hold <val>Shift</val> to play <accent>chords</accent>:
+   <val>1-[C] 2-[D] 3-[E] 4-[F] 5-[G] 6-[A] 7-[B] 8-[C]</val>
    
   hotbar-sounds:
     1: instruments.vielle_1c_single

@@ -1,5 +1,7 @@
 package net.tfminecraft.musicalinstruments.studio;
 
+import net.tfminecraft.musicalinstruments.Said;
+import org.junit.jupiter.api.extension.ExtendWith;
 import io.papermc.paper.dialog.Dialog;
 import io.papermc.paper.dialog.DialogResponseView;
 import io.papermc.paper.registry.RegistryBuilderFactory;
@@ -14,6 +16,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
 import net.kyori.adventure.audience.Audience;
+import net.tfminecraft.tlibs.feedback.MessageType;
 import net.kyori.adventure.text.event.ClickCallback;
 import net.tfminecraft.musicalinstruments.InstrumentPlugin;
 import org.bukkit.Server;
@@ -28,6 +31,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
+@ExtendWith(Said.class)
 class StudioDialogWorkflowTest {
     private final InstrumentPlugin plugin = mock(InstrumentPlugin.class);
     private final StudioService studio = mock(StudioService.class);
@@ -107,12 +111,12 @@ class StudioDialogWorkflowTest {
         try (Harness h = new Harness()) {
             dialogs.create(player, null);
             respond(h, 0, null);
-            verify(player).sendMessage("Enter a song title");
+            Said.as(MessageType.ERROR, player, "Enter a song title.");
         }
         try (Harness h = new Harness()) {
             dialogs.rename(player, null);
             respond(h, 0, null);
-            verify(player).sendMessage("Please enter a title");
+            Said.times(2, player, "Enter a song title.");
         }
         verify(studio, never()).create(any(), any(), anyBoolean());
         verify(studio, never()).edit(any(), any());
@@ -133,7 +137,7 @@ class StudioDialogWorkflowTest {
             dialogs.reset(player, null);
             when(studio.requireProject(player)).thenReturn(new Project(project.song(), null, 120, true));
             respond(h, 0, null);
-            verify(player).sendMessage("The project changed. Open the confirmation again");
+            Said.once(player, "The project changed. Open the confirmation again.");
             verify(studio, times(1)).create(player, "Untitled", true);
         }
         try (Harness h = new Harness()) {
