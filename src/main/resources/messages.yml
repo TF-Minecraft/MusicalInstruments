@@ -132,8 +132,8 @@ recording:
   no-instrument: { sound: none, text: "No instrument<bar><text>Hold one in your hand or off-hand" }
   take-waiting: { sound: none, text: "Use <accent>/music keep</accent> or <accent>/music discard</accent> for the previous take first." }
   bad-track: { sound: none, text: "Track must be between <val>1</val> and <val>{max}</val>." }
-  nothing-to-preview: { sound: none, text: "No take to preview" }
-  nothing-to-keep: { sound: none, text: "No take to keep" }
+  nothing-to-preview: { sound: none, text: "<text><denied>No take</denied> to preview" }
+  nothing-to-keep: { sound: none, text: "<text><denied>No take</denied> to keep" }
   no-take-here: { sound: none, text: "There is no new take on this track." }
   no-saved-take: { sound: none, text: "That track has no saved take." }
   no-tracks: { sound: none, text: "Record and keep a track first." }
@@ -170,7 +170,7 @@ disc:
   no-play-permission: { sound: none, text: "You don't have permission to play recording discs." }
   blank: { sound: none, text: "This disc is blank. Publish a song on it in a recording studio first." }
   unreadable: { sound: none, text: "This recording disc can't be played." }
-  already-playing: { sound: none, text: "This jukebox is already playing" }
+  already-playing: { sound: none, text: "<text>This jukebox is <denied>already playing" }
   jukebox-changed: { sound: none, text: "The jukebox changed before the disc could be inserted." }
 
 # The studio's windows
